@@ -1,6 +1,7 @@
-import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, PlusCircle, Map as MapIcon, List, Bell, User, Menu } from 'lucide-react';
-import { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, PlusCircle, Map as MapIcon, List, Bell, User, Menu, LogOut, Mail, Shield } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
 
 const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -10,7 +11,28 @@ const navItems = [
 ];
 
 const Navbar = () => {
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [userData, setUserData] = useState({ name: 'Guest User', email: 'guest@citysync.com' });
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem('userProfile');
+    if (savedUser) {
+      try {
+        setUserData(JSON.parse(savedUser));
+      } catch (err) {
+        console.error("Error parsing user data", err);
+      }
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('userProfile');
+    toast.success('Logged out successfully');
+    navigate('/login');
+  };
 
   return (
     <header className="fixed top-0 w-full z-50 glass border-b border-indigo-100/50">
@@ -55,14 +77,47 @@ const Navbar = () => {
               <Bell className="w-5 h-5" />
               <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
             </button>
-            <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-100 to-blue-100 border border-indigo-200 flex items-center justify-center shadow-sm">
-                <User className="w-5 h-5 text-indigo-600" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-slate-700 leading-tight">Alex Citizen</span>
-                <span className="text-xs text-slate-500 font-medium">Downtown Ward</span>
-              </div>
+            
+            <div className="relative">
+              <button 
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                className="flex items-center gap-3 pl-4 border-l border-slate-200 hover:opacity-80 transition-opacity"
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-100 to-blue-100 border border-indigo-200 flex items-center justify-center shadow-sm">
+                  <User className="w-5 h-5 text-indigo-600" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="text-sm font-bold text-slate-700 leading-tight truncate max-w-[120px]">{userData.name}</span>
+                  <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Citizen Account</span>
+                </div>
+              </button>
+
+              {/* Profile Dropdown */}
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-4 w-64 bg-white rounded-2xl shadow-2xl border border-indigo-50 py-3 animate-in fade-in zoom-in-95 duration-200 ring-1 ring-black/5">
+                   <div className="px-4 py-2 border-b border-slate-50 mb-2">
+                      <p className="text-xs font-black text-indigo-600 uppercase tracking-widest mb-1">Signed in as</p>
+                      <p className="text-sm font-bold text-slate-800 truncate">{userData.name}</p>
+                      <div className="flex items-center gap-1.5 mt-1 text-slate-500 font-medium overflow-hidden">
+                        <Mail className="w-3 h-3 flex-shrink-0" />
+                        <span className="text-[11px] truncate">{userData.email}</span>
+                      </div>
+                   </div>
+                   
+                   <button className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors">
+                     <Shield className="w-4 h-4" />
+                     Account Settings
+                   </button>
+                   
+                   <button 
+                     onClick={handleLogout}
+                     className="w-full flex items-center gap-3 px-4 py-2 text-sm font-bold text-red-500 hover:bg-red-50 transition-colors mt-1"
+                   >
+                     <LogOut className="w-4 h-4" />
+                     Sign Out
+                   </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -85,6 +140,15 @@ const Navbar = () => {
       {/* Mobile Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden glass border-t border-indigo-100/50 p-4 absolute w-full shadow-2xl flex flex-col gap-2 rounded-b-3xl">
+          <div className="flex items-center gap-3 px-4 py-3 bg-indigo-50/50 rounded-2xl mb-2">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm">
+              <User className="w-5 h-5 text-indigo-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-slate-800">{userData.name}</p>
+              <p className="text-[10px] text-slate-500 font-medium">{userData.email}</p>
+            </div>
+          </div>
           {navItems.map((item) => (
             <NavLink
               key={item.name}
@@ -102,6 +166,13 @@ const Navbar = () => {
               {item.name}
             </NavLink>
           ))}
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold text-red-500 hover:bg-red-50 transition-colors mt-2"
+          >
+            <LogOut className="w-5 h-5" />
+            Sign Out
+          </button>
         </div>
       )}
     </header>

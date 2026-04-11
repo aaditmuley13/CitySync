@@ -1,0 +1,34 @@
+import nodemailer from 'nodemailer';
+
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
+
+export const sendOtpEmail = async (email, otpCode) => {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        console.warn('⚠️ WARNING: EMAIL_USER or EMAIL_PASS is not set in .env! Email will likely fail to send.');
+    }
+
+    try {
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'CitySync Security Verification Code',
+            html: `<div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
+                    <h2>Welcome to CitySync!</h2>
+                    <p>Your one-time password (OTP) verification code is:</p>
+                    <h1 style="color: #4F46E5; letter-spacing: 5px; font-size: 32px; background: #f3f4f6; display: inline-block; padding: 10px 20px; border-radius: 8px;">${otpCode}</h1>
+                    <p>This code will automatically expire in 5 minutes. Do not share it with anyone.</p>
+                   </div>`
+        };
+        await transporter.sendMail(mailOptions);
+        console.log(`✉️ OTP Email successfully sent securely to ${email}`);
+    } catch (error) {
+        console.error('❌ Error sending OTP email:', error);
+        throw new Error('Could not send email. Please check your credentials.');
+    }
+};
