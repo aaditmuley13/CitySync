@@ -10,7 +10,9 @@ const transporter = nodemailer.createTransport({
 
 export const sendOtpEmail = async (email, otpCode) => {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-        console.warn('⚠️ WARNING: EMAIL_USER or EMAIL_PASS is not set in .env! Email will likely fail to send.');
+        console.warn('⚠️ WARNING: EMAIL_USER is missing in .env!');
+        console.log(`🔐 [DEV MODE] Simulated Email Sent. Use OTP Code: ${otpCode}`);
+        return true; 
     }
 
     try {

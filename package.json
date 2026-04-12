@@ -1,0 +1,8 @@
+{
+  "name": "citysync-root",
+  "version": "1.0.0",
+  "description": "Root package.json to run both frontend and backend",
+  "scripts": {
+    "dev": "npx concurrently \"npm run dev --prefix frontend/citySync-frontend\" \"npm run dev --prefix backend\""
+  }
+}

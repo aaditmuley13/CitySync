@@ -1,30 +1,89 @@
-import { useState } from 'react';
-import { Search, Filter, SlidersHorizontal } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Filter, DownloadCloud } from 'lucide-react';
 import ComplaintCard from '../components/ComplaintCard';
-import { complaints } from '../utils/dummyData';
 
 const TrackComplaints = () => {
+  const [complaints, setComplaints] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('All');
+  const [loading, setLoading] = useState(true);
 
-  const categories = ['All', 'Infrastructure', 'Sanitation', 'Traffic', 'Safety'];
+  // We are fetching all complaints to represent "My Reports" for this session
+  useEffect(() => {
+    const fetchComplaints = async () => {
+      try {
+        const response = await fetch('/api/complaints');
+        const result = await response.json();
+        if (result.success && result.data) {
+          // Sort by newest first
+          const sorted = result.data.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+          setComplaints(sorted);
+        }
+      } catch (err) {
+        console.error('Failed to load complaints', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchComplaints();
+  }, []);
+
+  const categories = ['All', 'Infrastructure', 'Sanitation', 'Traffic', 'Safety', 'General'];
 
   const filteredComplaints = complaints.filter(c => {
-    const matchesSearch = c.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          c.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filter === 'All' || c.category === filter;
+    const cid = c._id || c.id || '';
+    const displayIdStr = cid.slice(-8); // the short id they see on UI
+    
+    // Check both title, full _id, or the short slice they might actually type
+    const matchesSearch = c.title?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          cid.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          displayIdStr.toLowerCase().includes(searchTerm.toLowerCase());
+                          
+    const cat = c.category || c.department || 'General';
+    const matchesFilter = filter === 'All' || cat === filter;
+    
     return matchesSearch && matchesFilter;
   });
+
+  const handleGenerateReport = () => {
+    if (filteredComplaints.length === 0) return alert('No data to export!');
+    
+    const headers = ['Ticket ID', 'Title', 'Date', 'Status', 'Priority', 'Department/Category', 'Ward'];
+    const csvRows = [headers.join(',')];
+    
+    filteredComplaints.forEach(c => {
+       const row = [
+          c._id || c.id,
+          `"${c.title?.replace(/"/g, '""') || 'N/A'}"`,
+          new Date(c.createdAt || c.date).toLocaleDateString(),
+          c.status || 'Pending',
+          c.priority || 'Medium',
+          c.category || c.department || 'General',
+          c.ward || 'N/A'
+       ];
+       csvRows.push(row.join(','));
+    });
+    
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `CitySync_Report_${new Date().toLocaleDateString().replace(/\//g,'-')}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-8 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-8">
         <div>
           <h1 className="text-3xl md:text-4xl font-black text-slate-800 tracking-tight mb-2">
-            Track Issues
+            My Submitted Reports
           </h1>
           <p className="text-slate-500 font-medium text-lg">
-            Monitor the status of your reported city complaints.
+            Track the live status of all complaints you've raised so far.
           </p>
         </div>
         
@@ -52,23 +111,31 @@ const TrackComplaints = () => {
           </div>
           <input
             type="text"
-            placeholder="Search by ticket ID or keyword..."
+            placeholder="Search by ticket ID exactly as shown (or keyword)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-3 bg-transparent border-none rounded-xl focus:ring-2 focus:ring-indigo-500/50 outline-none font-medium placeholder:text-slate-400 text-slate-700"
           />
         </div>
-        <div className="w-px bg-slate-200 hidden md:block"></div>
-        <button className="flex items-center justify-center gap-2 px-6 py-3 text-slate-600 font-bold hover:bg-slate-100 rounded-xl transition-colors">
-          <Filter className="w-4 h-4" />
-          More Filters
+        <div className="w-px bg-slate-200 hidden md:block border-x"></div>
+        <button 
+          onClick={handleGenerateReport}
+          className="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-50 text-emerald-600 font-bold hover:bg-emerald-100 rounded-xl transition-colors shrink-0 border border-emerald-100"
+        >
+          <DownloadCloud className="w-4 h-4" />
+          Generate Report (CSV)
         </button>
       </div>
 
-      {filteredComplaints.length > 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 text-slate-500">
+           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
+           <p className="font-bold">Fetching your records...</p>
+        </div>
+      ) : filteredComplaints.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredComplaints.map(complaint => (
-            <ComplaintCard key={complaint.id} complaint={complaint} />
+            <ComplaintCard key={complaint._id || complaint.id} complaint={complaint} />
           ))}
         </div>
       ) : (
@@ -77,7 +144,7 @@ const TrackComplaints = () => {
             <Search className="w-10 h-10" />
           </div>
           <h3 className="text-xl font-black text-slate-700 mb-2">No complaints found</h3>
-          <p className="text-slate-500 font-medium">Try adjusting your filters or search terms.</p>
+          <p className="text-slate-500 font-medium">You haven't filed any reports yet, or none match your search.</p>
         </div>
       )}
     </div>

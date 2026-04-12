@@ -46,11 +46,12 @@ const FileUpload = ({ onFileSelect }) => {
                 gps = { lat: gpsData.latitude, lng: gpsData.longitude };
                 toast.success('Geotag detected! Auto-pinning location.', { icon: '📍' });
             } else {
-                toast.error('No GPS geotag found in this image. You may need to pin manually.', { duration: 4000 });
+                // Silent fallback: just use the map/address location
+                gps = null;
             }
         } catch (err) {
             console.log("Could not extract EXIF data", err);
-            toast.error('Failed to read image EXIF data.');
+            gps = null;
         }
     }
 

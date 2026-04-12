@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, PlusCircle, Map as MapIcon, List, Settings, FileText, HelpCircle } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Map as MapIcon, List, Settings, FileText, HelpCircle, ShieldAlert } from 'lucide-react';
 
 const Sidebar = () => {
   const mainLinks = [
@@ -10,6 +10,7 @@ const Sidebar = () => {
   ];
 
   const secondaryLinks = [
+    { name: 'Authority Portal', path: '/admin', icon: ShieldAlert },
     { name: 'Reports', path: '/reports', icon: FileText },
     { name: 'Settings', path: '/settings', icon: Settings },
     { name: 'Help Center', path: '/help', icon: HelpCircle },
@@ -43,14 +44,20 @@ const Sidebar = () => {
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Preferences</h3>
         <nav className="flex flex-col gap-2">
           {secondaryLinks.map((item) => (
-            <a
+            <NavLink
               key={item.name}
-              href="#"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl font-medium text-slate-600 hover:bg-white hover:text-indigo-600 hover:shadow-md transition-all duration-300"
+              to={item.path}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-3 rounded-2xl font-medium transition-all duration-300 ${
+                  isActive 
+                    ? 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100' 
+                    : 'text-slate-600 hover:bg-white hover:text-indigo-600 hover:shadow-md'
+                }`
+              }
             >
               <item.icon className="w-5 h-5" />
               {item.name}
-            </a>
+            </NavLink>
           ))}
         </nav>
       </div>

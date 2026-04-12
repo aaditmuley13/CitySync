@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CitySync - Complaint Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #F5F5F5;
+            --text: #111111;
+            --accent: #2563EB;
+            --accent-hover: #1D4ED8;
+            --secondary: #E8E8E8;
+            --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
+            --green: #16A34A;
+            --orange: #EA580C;
+            --red: #DC2626;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Handled by custom cursor unless mobile */
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, .brand {
+            font-family: 'Syne', sans-serif;
+        }
+
+        /* Responsive Cursor handling */
+        @media (pointer: coarse), (hover: none) {
+            * { cursor: auto !important; }
+            #cursor-trailer { display: none !important; }
+        }
+
+        /* CUSTOM CURSOR */
+        #cursor-trailer {
+            position: fixed;
+            top: 0; left: 0;
+            width: 18px; height: 18px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px 4px rgba(37, 99, 235, 0.4);
+            transition: width 0.3s ease, height 0.3s ease, background-color 0.3s ease;
+            mix-blend-mode: multiply;
+        }
+        #cursor-trailer.active {
+            width: 50px;
+            height: 50px;
+            background-color: transparent;
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 20px rgba(37, 99, 235, 0.2) inset;
+        }
+
+        /* SVG GRAIN OVERLAY */
+        .grain-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9998;
+            opacity: 0.25;
+            mix-blend-mode: multiply;
+        }
+
+        /* BUTTONS & MAGNETIC */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 50px;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            border: none;
+            transform-style: preserve-3d;
+        }
+        
+        .btn-primary {
+            background-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text);
+            border: 2px solid var(--text);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+            box-shadow: 0 15px 25px rgba(37, 99, 235, 0.3);
+        }
+
+        /* RIPPLE EFFECT */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            background-color: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+        }
+        @keyframes ripple {
+            to { transform: scale(4); opacity: 0; }
+        }
+
+        /* LAYOUT & SPACING */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        section {
+            padding: 8rem 0;
+            position: relative;
+        }
+
+        /* ANIMATIONS (SCROLL STAGGER) */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* NAVBAR */
+        nav {
+            padding: 2rem;
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            mix-blend-mode: difference;
+            color: #fff;
+        }
+        nav .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+        nav a {
+            color: inherit;
+            text-decoration: none;
+            font-weight: 500;
+            margin-left: 2rem;
+            position: relative;
+        }
+        nav a::after {
+            content: '';
+            position: absolute;
+            width: 0; height: 2px;
+            bottom: -4px; left: 0;
+            background-color: currentColor;
+            transition: width 0.3s ease;
+        }
+        nav a:hover::after { width: 100%; }
+
+        /* HERO SECTION */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding-top: 5rem;
+        }
+        .hero-bg-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Syne', sans-serif;
+            font-size: 25vw;
+            font-weight: 800;
+            color: rgba(0,0,0,0.03);
+            white-space: nowrap;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+        }
+        .hero h1 {
+            font-size: clamp(3rem, 7vw, 6rem);
+            line-height: 1;
+            margin-bottom: 2rem;
+            letter-spacing: -2px;
+            color: var(--text);
+        }
+        .hero p {
+            font-size: 1.25rem;
+            color: #444;
+            max-width: 500px;
+            margin-bottom: 3rem;
+            font-weight: 500;
+        }
+        .hero-btns {
+            display: gap;
+            gap: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        /* HOW IT WORKS (3D TILT CARDS) */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+            perspective: 900px;
+        }
+        .tilt-card {
+            background: #fff;
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid var(--secondary);
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            will-change: transform;
+        }
+        .tilt-card .step-num {
+            font-family: 'Syne', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--accent);
+            opacity: 0.2;
+            transform: translateZ(30px);
+        }
+        .tilt-card h3 {
+            font-size: 1.5rem;
+            transform: translateZ(40px);
+        }
+        .tilt-card p {
+            color: #666;
+            font-size: 0.95rem;
+            transform: translateZ(20px);
+        }
+
+        /* FORM SECTION */
+        .form-container {
+            background: #fff;
+            padding: 4rem;
+            border-radius: 30px;
+            box-shadow: var(--card-shadow);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        .section-header h2 {
+            font-size: 3rem;
+            letter-spacing: -1px;
+        }
+        
+        .input-group {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        .input-group input, .input-group textarea, .input-group select {
+            width: 100%;
+            padding: 1.5rem 1rem 0.5rem;
+            background: var(--bg);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text);
+            transition: all 0.3s ease;
+        }
+        .input-group select {
+            padding: 1rem;
+        }
+        .input-group label {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #888;
+            transition: all 0.3s ease;
+            pointer-events: none;
+            font-weight: 500;
+        }
+        .input-group textarea ~ label {
+            top: 1.5rem;
+            transform: none;
+        }
+        
+        .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+        .input-group input:focus ~ label,
+        .input-group input:not(:placeholder-shown) ~ label,
+        .input-group textarea:focus ~ label,
+        .input-group textarea:not(:placeholder-shown) ~ label {
+            top: 0.4rem;
+            font-size: 0.75rem;
+            color: var(--accent);
+            transform: none;
+        }
+
+        /* TRACK STATUS */
+        .track-box {
+            background: #fff;
+            border-radius: 30px;
+            padding: 4rem;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+        }
+        .search-bar {
+            display: flex;
+            gap: 1rem;
+            max-width: 500px;
+            margin: 0 auto 3rem;
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            border: 2px solid var(--secondary);
+            font-size: 1rem;
+            background: var(--bg);
+            transition: all 0.3s;
+        }
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+        }
+
+        /* Horizontal Progress Tracker */
+        .progress-tracker {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .progress-tracker::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 0; width: 100%; height: 4px;
+            background: var(--secondary);
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        .progress-fill {
+            position: absolute;
+            top: 50%; left: 0; height: 4px;
+            background: var(--accent);
+            transform: translateY(-50%);
+            z-index: 2;
+            width: 75%; /* Simulating directed status */
+            transition: width 1s ease;
+        }
+        .progress-step {
+            position: relative;
+            z-index: 3;
+            background: var(--bg);
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: 4px solid var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--text);
+            transition: all 0.5s;
+        }
+        .progress-step.active, .progress-step.completed {
+            border-color: var(--accent);
+            background: #fff;
+        }
+        .progress-step.completed {
+            background: var(--accent);
+            color: #fff;
+        }
+        .progress-label {
+            position: absolute;
+            top: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap;
+            color: #666;
+        }
+        .progress-step.active .progress-label { color: var(--text); }
+
+        /* NOTIFICATIONS TYPING EFFECT */
+        .notifications-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+        .notif-card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--card-shadow);
+            border-left: 4px solid var(--accent);
+        }
+        .notif-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #888;
+            font-weight: 700;
+        }
+        .typewriter {
+            font-family: inherit;
+            font-size: 1.1rem;
+            color: var(--text);
+            font-weight: 500;
+            min-height: 80px;
+        }
+        .typewriter::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+            color: var(--accent);
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* FOOTER */
+        footer {
+            background: var(--text);
+            color: #fff;
+            padding: 6rem 0 3rem;
+            text-align: center;
+        }
+        .footer-wordmark {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            letter-spacing: -3px;
+            line-height: 1;
+            margin-bottom: 3rem;
+            opacity: 0.9;
+        }
+        .footer-links a {
+            color: #aaa;
+            text-decoration: none;
+            margin: 0 1rem;
+            transition: color 0.3s;
+        }
+        .footer-links a:hover { color: #fff; }
+
+        @media (max-width: 768px) {
+            .hero-btns { flex-direction: column; width: 100%; }
+            .hero-btns .btn { width: 100%; }
+            .form-container { padding: 2rem; }
+            .notifications-grid { grid-template-columns: 1fr; }
+            .progress-tracker::before, .progress-fill { opacity: 0; }
+            .progress-tracker { flex-direction: column; gap: 2rem; align-items: flex-start; }
+            .progress-label { position: static; margin-left: 1rem; }
+            .progress-step { width: auto; height: auto; border: none; background: transparent !important; color: inherit !important; justify-content: flex-start;}
+            .progress-step.active::before { content: '→ '; margin-right: 8px; color: var(--accent); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVG Turbulence Overlay for Grain -->
+    <svg width="0" height="0" style="position: absolute; z-index: -1;">
+        <filter id="grain">
+            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/>
+        </filter>
+    </svg>
+    <div class="grain-overlay" style="filter: url(#grain);"></div>
+
+    <!-- Custom Cursor -->
+    <div id="cursor-trailer"></div>
+
+    <!-- Navbar -->
+    <nav>
+        <div class="brand">CitySync</div>
+        <div>
+            <a href="#how-it-works" class="magnetic nav-link">How it Works</a>
+            <a href="#track-status" class="magnetic nav-link">Track</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="hero-bg-text">PORTAL</div>
+        <div class="container">
+            <div class="hero-content">
+                <h1 id="scramble-heading" class="fade-up stagger-item">YOUR VOICE.<br/>DIRECTED.</h1>
+                <p class="fade-up stagger-item">File a complaint. We ensure it reaches the right authority, fast. Modern infrastructure reporting built for transparency.</p>
+                <div class="hero-btns fade-up stagger-item">
+                    <a href="#file-complaint" class="btn btn-primary magnetic">File a Complaint</a>
+                    <a href="#track-status" class="btn btn-outline magnetic">Track Status</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="container">
+        <div class="section-header fade-up stagger-item">
+            <h2>The Protocol</h2>
+        </div>
+        <div class="steps-grid">
+            <div class="tilt-card fade-up stagger-item">
+                <div class="step-num">01</div>
+                <h3>Submit</h3>
+                <p>Provide details, location, and visual proof of your urban issue through our smart portal.</p>
+            </div>
+            <div class="tilt-card fade-up stagger-item">
+                <div class="step-num">02</div>
+                <h3>Review</h3>
+                <p>System automatically categorizes and verifies the jurisdiction of your complaint.</p>
+            </div>
+            <div class="tilt-card fade-up stagger-item">
+                <div class="step-num">03</div>
+                <h3>Directed</h3>
+                <p>Routed instantly to the exact municipal department responsible for solving it.</p>
+            </div>
+            <div class="tilt-card fade-up stagger-item">
+                <div class="step-num">04</div>
+                <h3>Notified</h3>
+                <p>Receive real-time 2-way status updates as authorities assign and resolve your ticket.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- File Complaint Section -->
+    <section id="file-complaint" class="container">
+        <div class="form-container fade-up stagger-item">
+            <div class="section-header">
+                <h2>Initiate Ticket</h2>
+            </div>
+            <form onsubmit="event.preventDefault(); alert('Portal execution simulation complete.');">
+                <div class="input-group">
+                    <input type="text" id="name" placeholder=" " required>
+                    <label for="name">Full Name</label>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="input-group">
+                        <input type="email" id="email" placeholder=" " required>
+                        <label for="email">Email Address</label>
+                    </div>
+                    <div class="input-group">
+                        <input type="tel" id="phone" placeholder=" " required>
+                        <label for="phone">Phone Number</label>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="location" placeholder=" " required>
+                    <label for="location">Exact Street Location</label>
+                </div>
+                <div class="input-group">
+                    <select id="category" required>
+                        <option value="" disabled selected>Select Category</option>
+                        <option value="infrastructure">Infrastructure & Roads</option>
+                        <option value="sanitation">Sanitation & Waste</option>
+                        <option value="utilities">Water & Utilities</option>
+                        <option value="other">Other Hazards</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <textarea id="desc" rows="4" placeholder=" " required></textarea>
+                    <label for="desc">Detailed Description</label>
+                </div>
+                <button type="submit" class="btn btn-primary magnetic" style="width: 100%; border-radius: 12px;">Submit Request</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Track Status Section -->
+    <section id="track-status" class="container">
+        <div class="track-box fade-up stagger-item">
+            <div class="section-header" style="margin-bottom: 2rem;">
+                <h2>Track Progress</h2>
+            </div>
+            <div class="search-bar">
+                <input type="text" placeholder="Enter Registration ID (e.g. CS-9821)">
+                <button class="btn btn-primary magnetic" style="padding: 1rem 2rem;">Search</button>
+            </div>
+            
+            <div style="margin-top: 4rem;">
+                <div class="progress-tracker">
+                    <div class="progress-fill"></div>
+                    <div class="progress-step completed">
+                        ✓
+                        <span class="progress-label">Pending</span>
+                    </div>
+                    <div class="progress-step completed">
+                        ✓
+                        <span class="progress-label">In Review</span>
+                    </div>
+                    <div class="progress-step completed">
+                        ✓
+                        <span class="progress-label" style="color: var(--orange)">Directed</span>
+                    </div>
+                    <div class="progress-step active" style="color: transparent;">
+                        ●
+                        <span class="progress-label">Resolved</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Notifications Previews Section -->
+    <section id="notifications" class="container">
+        <div class="section-header fade-up stagger-item">
+            <h2>Real-Time Triggers</h2>
+        </div>
+        <div class="notifications-grid">
+            <div class="notif-card fade-up stagger-item">
+                <div class="notif-header">
+                    <span>SMS / SYSTEM</span>
+                    <span>Just now</span>
+                </div>
+                <div class="typewriter" id="typewriter-sms" data-text="CitySync Alert: Ticket #CS-9821 has been successfully assigned to Dept. of Public Works. ETA established."></div>
+            </div>
+            <div class="notif-card fade-up stagger-item">
+                <div class="notif-header">
+                    <span>EMAIL / SECURE</span>
+                    <span>2 mins ago</span>
+                </div>
+                <div class="typewriter" id="typewriter-mail" data-text="Your visual evidence regarding 'Main St. Pothole' has been verified by the municipal neural-net. Status upgraded to High Priority."></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container fade-up stagger-item">
+            <div class="footer-wordmark">COMPLAINT PORTAL</div>
+            <div class="footer-links">
+                <a href="#" class="magnetic">Privacy Policy</a>
+                <a href="#" class="magnetic">Terms of Service</a>
+                <a href="#" class="magnetic">Authority Login</a>
+            </div>
+            <p style="margin-top: 3rem; color: #666; font-size: 0.9rem;">&copy; 2026 CitySync Engineering. All rights reserved.</p>
+        </div>
+    </footer>
+
+
+    <script>
+        // 0. Disable complex visual JS on Touch Devices
+        const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+        // 1. CUSTOM LERP CURSOR
+        const cursor = document.getElementById('cursor-trailer');
+        let cursorX = window.innerWidth / 2, cursorY = window.innerHeight / 2;
+        let targetX = cursorX, targetY = cursorY;
+
+        if (!isTouch) {
+            document.addEventListener('mousemove', (e) => {
+                targetX = e.clientX;
+                targetY = e.clientY;
+            });
+
+            const renderCursor = () => {
+                // Lerp formula
+                cursorX += (targetX - cursorX) * 0.15;
+                cursorY += (targetY - cursorY) * 0.15;
+                cursor.style.transform = `translate(${cursorX}px, ${cursorY}px) translate(-50%, -50%)`;
+                requestAnimationFrame(renderCursor);
+            };
+            requestAnimationFrame(renderCursor);
+
+            // Hover state scaling
+            const hoverables = document.querySelectorAll('a, button, input, select, textarea');
+            hoverables.forEach(el => {
+                el.addEventListener('mouseenter', () => cursor.classList.add('active'));
+                el.addEventListener('mouseleave', () => cursor.classList.remove('active'));
+            });
+        }
+
+        // 2. TEXT SCRAMBLE EFFECT
+        class ScrambleText {
+            constructor(el) {
+                this.el = el;
+                this.chars = '!<>-_\\/[]{}—=+*^?#________';
+                this.update = this.update.bind(this);
+            }
+            setText(newText) {
+                const oldText = this.el.innerText;
+                const length = Math.max(oldText.length, newText.length);
+                const promise = new Promise((resolve) => this.resolve = resolve);
+                this.queue = [];
+                for (let i = 0; i < length; i++) {
+                    const from = oldText[i] || '';
+                    const to = newText[i] || '';
+                    const start = Math.floor(Math.random() * 40);
+                    const end = start + Math.floor(Math.random() * 40);
+                    this.queue.push({ from, to, start, end });
+                }
+                cancelAnimationFrame(this.frameRequest);
+                this.frame = 0;
+                this.update();
+                return promise;
+            }
+            update() {
+                let output = '';
+                let complete = 0;
+                for (let i = 0, n = this.queue.length; i < n; i++) {
+                    let { from, to, start, end, char } = this.queue[i];
+                    if (this.frame >= end) {
+                        complete++;
+                        output += to;
+                    } else if (this.frame >= start) {
+                        if (!char || Math.random() < 0.28) {
+                            char = this.randomChar();
+                            this.queue[i].char = char;
+                        }
+                        output += `<span style="color:var(--accent)">${char}</span>`;
+                    } else {
+                        output += from;
+                    }
+                }
+                this.el.innerHTML = output;
+                if (complete === this.queue.length) {
+                    this.resolve();
+                } else {
+                    this.frameRequest = requestAnimationFrame(this.update);
+                    this.frame++;
+                }
+            }
+            randomChar() {
+                return this.chars[Math.floor(Math.random() * this.chars.length)];
+            }
+        }
+
+        const scrambleHeading = document.getElementById('scramble-heading');
+        const scrambler = new ScrambleText(scrambleHeading);
+        setTimeout(() => {
+            scrambler.setText("YOUR VOICE.<br/>DIRECTED.");
+        }, 500);
+
+
+        // 3. MAGNETIC BUTTONS
+        if (!isTouch) {
+            const magnetics = document.querySelectorAll('.magnetic');
+            magnetics.forEach(btn => {
+                btn.addEventListener('mousemove', (e) => {
+                    const rect = btn.getBoundingClientRect();
+                    const h = rect.width / 2;
+                    const v = rect.height / 2;
+                    const x = e.clientX - rect.left - h;
+                    const y = e.clientY - rect.top - v;
+                    // Limit offset
+                    btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+                });
+                btn.addEventListener('mouseleave', () => {
+                    btn.style.transform = `translate(0px, 0px)`;
+                });
+            });
+        }
+
+        // 4. BUTTON RIPPLE EFFECT
+        document.querySelectorAll('.btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                let rect = e.target.getBoundingClientRect();
+                let x = e.clientX - rect.left;
+                let y = e.clientY - rect.top;
+                let ripple = document.createElement('span');
+                ripple.className = 'ripple';
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                
+                // Set size to completely cover
+                let size = Math.max(rect.width, rect.height);
+                ripple.style.width = ripple.style.height = `${size}px`;
+                ripple.style.transform = `translate(-50%, -50%) scale(0)`;
+                
+                this.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 600);
+            });
+        });
+
+        // 5. 3D CARD TILT EFFECT
+        if (!isTouch) {
+            const cards = document.querySelectorAll('.tilt-card');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const rotateX = ((y - centerY) / centerY) * -15; 
+                    const rotateY = ((x - centerX) / centerX) * 15;
+                    
+                    card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = `perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                });
+            });
+        }
+
+        // 6. SCROLL OBSERVER (STAGGER FADE-UP & TYPEWRITER)
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.15 };
+        
+        let typingTriggered = false;
+        const typeWriter = (el, speed = 40) => {
+            const text = el.getAttribute('data-text');
+            el.innerHTML = '';
+            let i = 0;
+            const type = () => {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            };
+            type();
+        };
+
+        const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    // Staggering logic
+                    const delay = Math.random() * 200;
+                    setTimeout(() => {
+                        entry.target.classList.add('visible');
+                    }, delay);
+
+                    // Typewriter logic check
+                    if (entry.target.id === 'notifications' && !typingTriggered) {
+                        typingTriggered = true;
+                        document.querySelectorAll('.typewriter').forEach(tw => {
+                            setTimeout(() => typeWriter(tw), 500); // delay start
+                        });
+                    }
+                    
+                    // Unobserve to run once
+                    if(!entry.target.classList.contains('hero-content')) {
+                       // Keep hero observed if you want? usually we detach.
+                    }
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-up, #notifications').forEach(el => {
+            observer.observe(el);
+        });
+
+        // 7. SMOOTH PARALLAX OVERLAY
+        if (!isTouch) {
+            const heroBg = document.querySelector('.hero-bg-text');
+            window.addEventListener('scroll', () => {
+                const scrolled = window.pageYOffset;
+                heroBg.style.transform = `translate(-50%, calc(-50% + ${scrolled * 0.4}px))`;
+            });
+        }
+
+    </script>
+</body>
+</html>

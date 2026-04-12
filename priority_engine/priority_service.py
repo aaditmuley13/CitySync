@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
 import pandas as pd
 import numpy as np
@@ -6,34 +6,85 @@ import joblib
 import re
 import os
 from datetime import datetime
-from transformers import pipeline, AutoTokenizer, AutoModelForSequenceClassification
+
+# Folder containing this file (works even if you run uvicorn from another cwd)
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _resolve_hf_model_dir(path: str) -> str:
+    """
+    Hugging Face save dir must contain config.json.
+    Zips often unpack as classification_model/MyTrainedModel/ — pick that inner folder.
+    """
+    path = os.path.abspath(path)
+    cfg = os.path.join(path, "config.json")
+    if os.path.isfile(cfg):
+        return path
+    if not os.path.isdir(path):
+        return path
+    for name in os.listdir(path):
+        inner = os.path.join(path, name)
+        if os.path.isdir(inner) and os.path.isfile(os.path.join(inner, "config.json")):
+            return inner
+    return path
+
+
+def _discover_classification_model_dir() -> str:
+    """
+    CLASSIFICATION_MODEL_PATH overrides. Otherwise try:
+    priority_engine/classification_model, then repo-bundled IndicBERT export.
+    """
+    raw = os.environ.get("CLASSIFICATION_MODEL_PATH")
+    if raw:
+        p = raw if os.path.isabs(raw) else os.path.join(_BASE_DIR, raw)
+        return _resolve_hf_model_dir(os.path.abspath(p))
+    candidates = [
+        os.path.join(_BASE_DIR, "classification_model"),
+        os.path.join(_BASE_DIR, "..", "indicbert-citysync", "content", "indicbert-citysync"),
+    ]
+    for c in candidates:
+        resolved = _resolve_hf_model_dir(os.path.abspath(c))
+        if os.path.isfile(os.path.join(resolved, "config.json")):
+            return resolved
+    return _resolve_hf_model_dir(os.path.abspath(candidates[-1]))
+
 
 # Initialize FastAPI App
 app = FastAPI(title="CitySync AI Intelligence Engine")
 
 # --- 🧠 MODEL 1: PRIORITY (Random Forest) ---
 try:
-    best_model = joblib.load('priority_rf_model.joblib')
-    le = joblib.load('priority_label_encoder.joblib')
+    best_model = joblib.load(os.path.join(_BASE_DIR, 'priority_rf_model.joblib'))
+    le = joblib.load(os.path.join(_BASE_DIR, 'priority_label_encoder.joblib'))
     print("✔ Priority Model loaded successfully.")
 except Exception as e:
     print("⚠ Priority Model not found. Run training script first.")
     best_model, le = None, None
 
-# --- 🧠 MODEL 2: CLASSIFICATION (Transformers/HuggingFace) ---
-# We look for a folder named 'classification_model' in the same directory
-MODEL_PATH = "./classification_model"
+# --- 🧠 MODEL 2: CLASSIFICATION (IndicBERT / HF — optional; needs requirements-full.txt + GPU/CPU RAM) ---
+MODEL_PATH = _discover_classification_model_dir()
 classifier = None
 
-try:
-    if os.path.exists(MODEL_PATH):
+if os.path.isfile(os.path.join(MODEL_PATH, "config.json")):
+    try:
+        from transformers import pipeline
+
         print(f"🔄 Loading Classification Model from {MODEL_PATH}...")
         classifier = pipeline("text-classification", model=MODEL_PATH, tokenizer=MODEL_PATH)
         print("✔ Classification Model loaded successfully.")
-    else:
-        print("ℹ Classification Model folder not found. Using keyword-based fallback for now.")
-except Exception as e:
-    print(f"⚠ Error loading Classification Model: {e}")
+    except ImportError:
+        print(
+            "ℹ transformers/torch not installed — skipping HF classifier. "
+            "Install with: pip install transformers torch sentencepiece"
+        )
+    except Exception as e:
+        print(f"⚠ Error loading Classification Model: {e}")
+else:
+    print(
+        "ℹ Classification model not found. Using Fallback (no Transformer).\n"
+        "   Install: pip install -r requirements-full.txt\n"
+        f"   Or set CLASSIFICATION_MODEL_PATH to a folder with config.json (tried: {MODEL_PATH})."
+    )
 
 # --- 🛠 HELPERS ---
 class ComplaintContext(BaseModel):
@@ -66,11 +117,37 @@ def analyze_complaint(complaint: ComplaintContext):
     
     if classifier:
         try:
-            prediction = classifier(text_combined[:512])[0] # Max length for most transformers
+            prediction = classifier(text_combined[:512])[0]
             detected_category = prediction['label']
-            conf_score = prediction['score']
+            conf_score = float(prediction['score'])
         except Exception as e:
             print(f"Model Error: {e}")
+            
+    # Fallback Rules if NLP Model isn't loaded or fails to classify confidently
+    if not classifier or conf_score < 0.4:
+        # Dictionary of robust municipal keywords
+        category_rules = {
+            "Water": ["water", "pipe", "leak", "supply", "pump", "drinking", "flooding", "tap", "pani"],
+            "Sanitation": ["garbage", "trash", "waste", "cleaning", "dump", "dirty", "smell", "drain", "sewage", "kachra"],
+            "Infrastructure": ["road", "pothole", "bridge", "building", "crack", "collapse", "construction", "street"],
+            "Power": ["electricity", "power", "light", "wire", "pole", "outage", "blackout", "shock", "bijli"],
+            "Traffic": ["traffic", "signal", "jam", "parking", "vehicle", "congestion", "roadblock"],
+            "Safety": ["police", "crime", "theft", "harassment", "unsafe", "dark", "robbery", "emergency"],
+            "Pollution": ["air", "smoke", "noise", "dust", "pollution", "chemical"]
+        }
+        
+        scores = {cat: 0 for cat in category_rules.keys()}
+        words = text_combined.split()
+        for word in words:
+            for cat, keywords in category_rules.items():
+                if any(kw in word for kw in keywords):
+                    scores[cat] += 1
+                    
+        best_cat = max(scores, key=scores.get)
+        if scores[best_cat] > 0:
+            detected_category = best_cat
+            conf_score = 0.85 # Rule-based heuristic confidence
+            
     
     # 2. PRIORITY PREDICTION
     final_tier = "UNKNOWN"

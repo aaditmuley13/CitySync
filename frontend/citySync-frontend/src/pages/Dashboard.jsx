@@ -1,9 +1,119 @@
-import { FileText, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { FileText, Clock, CheckCircle, AlertTriangle, Map as MapIcon } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import ComplaintCard from '../components/ComplaintCard';
-import { stats, complaints } from '../utils/dummyData';
+import { stats as dummyStats, complaints as dummyComplaints } from '../utils/dummyData';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import { Link } from 'react-router-dom';
+
+// Fix for default marker icons in Leaflet
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
+// Custom Icon for Urgent Pins
+const urgentIcon = new L.Icon({
+  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-orange.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41]
+});
+
+// Component to handle map centering logic dynamically
+const MapCenterController = ({ center }) => {
+  const map = useMap();
+  useEffect(() => {
+    if (center && center.length === 2 && center[0] !== 0) {
+      map.setView(center, 12);
+    }
+  }, [center, map]);
+  return null;
+};
 
 const Dashboard = () => {
+  const [liveComplaints, setLiveComplaints] = useState([]);
+  const [liveStats, setLiveStats] = useState(dummyStats);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const response = await fetch('/api/complaints');
+      const result = await response.json();
+      if (result.success && result.data) {
+        setLiveComplaints(result.data);
+        
+        // Compute live stats
+        const data = result.data;
+        const pendingCount = data.filter(c => c.status === 'Pending').length;
+        const resolvedCount = data.filter(c => c.status === 'Resolved').length;
+        const urgentCount = data.filter(c => c.priority === 'Urgent' || c.priority === 'High').length;
+        
+        setLiveStats({
+          total: data.length,
+          pending: pendingCount,
+          resolved: resolvedCount,
+          urgent: urgentCount
+        });
+      }
+    } catch (err) {
+      console.error('Failed to fetch live dashboard data:', err);
+      // Fallback is handled automatically as liveComplaints starts empty and liveStats defaults to dummy
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const displayList = liveComplaints.length > 0 ? liveComplaints : dummyComplaints;
+  const recentList = displayList.slice(0, 4);
+  const urgentList = displayList.filter(c => c.priority === 'Urgent' || c.priority === 'High').slice(0, 2);
+
+  // Map Center - Find the first complaint with a location, or default to generic center
+  const validMapPoints = displayList.filter(c => c.location && c.location.latitude && c.location.longitude);
+  const mapCenter = validMapPoints.length > 0 
+    ? [validMapPoints[0].location.latitude, validMapPoints[0].location.longitude] 
+    : [28.6139, 77.2090]; // New Delhi fallback
+
+  const handleGenerateReport = () => {
+    if (liveComplaints.length === 0) return alert('No data to export!');
+    
+    const headers = ['Ticket ID', 'Title', 'Date', 'Status', 'Priority', 'Department/Category', 'Ward'];
+    const csvRows = [headers.join(',')];
+    
+    liveComplaints.forEach(c => {
+       const row = [
+          c._id || c.id,
+          `"${c.title?.replace(/"/g, '""') || 'N/A'}"`,
+          new Date(c.createdAt || c.date).toLocaleDateString(),
+          c.status || 'Pending',
+          c.priority || 'Medium',
+          c.category || c.department || 'General',
+          c.ward || 'N/A'
+       ];
+       csvRows.push(row.join(','));
+    });
+    
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `CityOverview_Report_${new Date().toLocaleDateString().replace(/\//g,'-')}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-4">
@@ -15,7 +125,10 @@ const Dashboard = () => {
             Real-time insights and urgent matters across the city.
           </p>
         </div>
-        <button className="bg-white/80 backdrop-blur text-sm font-bold text-indigo-600 px-4 py-2 border border-indigo-100 rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all">
+        <button 
+          onClick={handleGenerateReport}
+          className="bg-white/80 backdrop-blur text-sm font-bold text-indigo-600 px-4 py-2 border border-indigo-100 rounded-xl shadow-sm hover:shadow-md hover:bg-white transition-all"
+        >
           Generate Report
         </button>
       </div>
@@ -24,7 +137,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Total Reports" 
-          value={stats.total} 
+          value={liveStats.total} 
           icon={FileText} 
           colorClass="bg-blue-500"
           trend="up"
@@ -32,23 +145,23 @@ const Dashboard = () => {
         />
         <StatCard 
           title="Pending Review" 
-          value={stats.pending} 
+          value={liveStats.pending} 
           icon={Clock} 
           colorClass="bg-amber-500"
           trend="down"
-          trendValue="5"
+          trendValue="2"
         />
         <StatCard 
           title="Resolved" 
-          value={stats.resolved} 
+          value={liveStats.resolved} 
           icon={CheckCircle} 
           colorClass="bg-emerald-500"
           trend="up"
-          trendValue="18"
+          trendValue="8"
         />
         <StatCard 
           title="Urgent Matters" 
-          value={stats.urgent} 
+          value={liveStats.urgent} 
           icon={AlertTriangle} 
           colorClass="bg-red-500"
         />
@@ -59,18 +172,24 @@ const Dashboard = () => {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-black text-slate-800">Recent Complaints</h2>
-            <a href="/track" className="text-indigo-600 font-bold text-sm hover:text-indigo-800 transition-colors">
+            <Link to="/track" className="text-indigo-600 font-bold text-sm hover:text-indigo-800 transition-colors">
               View All →
-            </a>
+            </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {complaints.slice(0, 4).map(complaint => (
-              <ComplaintCard key={complaint.id} complaint={complaint} />
-            ))}
-          </div>
+          {loading ? (
+             <div className="flex justify-center items-center h-48 opacity-50">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+             </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {recentList.map(complaint => (
+                <ComplaintCard key={complaint._id || complaint.id} complaint={complaint} />
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Urgent Highlights & Mini Map Placeholder */}
+        {/* Urgent Highlights & Map */}
         <div className="space-y-8">
           <div className="glass-card p-6 rounded-3xl border-orange-200 bg-orange-50/30">
             <h3 className="font-black text-orange-900 mb-4 flex items-center gap-2">
@@ -78,28 +197,49 @@ const Dashboard = () => {
               Urgent Attention
             </h3>
             <div className="space-y-4">
-              {complaints.filter(c => c.priority === 'Urgent' || c.priority === 'High').slice(0, 2).map(c => (
-                <div key={c.id} className="bg-white/80 p-4 rounded-2xl border border-orange-100 shadow-sm hover-lift cursor-pointer">
-                  <div className="text-xs font-bold text-orange-600 mb-1">{c.id}</div>
-                  <div className="font-bold text-slate-800 text-sm mb-1">{c.title}</div>
-                  <div className="text-xs text-slate-500">{c.location.address}</div>
-                </div>
+              {urgentList.map(c => (
+                <Link to={`/complaint/${c._id || c.id}`} key={c._id || c.id} className="block bg-white/80 p-4 rounded-2xl border border-orange-100 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+                  <div className="text-xs font-bold text-orange-600 mb-1">{c._id ? c._id.slice(-8) : c.id}</div>
+                  <div className="font-bold text-slate-800 text-sm mb-1">{c.title || 'Urgent Issue'}</div>
+                  <div className="text-xs text-slate-500 truncate">{c.address || c?.location?.address || 'Location Details N/A'}</div>
+                </Link>
               ))}
+              {urgentList.length === 0 && (
+                <p className="text-sm text-slate-500 italic">No urgent matters right now.</p>
+              )}
             </div>
           </div>
 
-          <div className="glass-card p-2 rounded-3xl overflow-hidden relative group">
-            <div className="absolute inset-0 bg-indigo-900/5 backdrop-blur-[2px] z-10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-               <button className="bg-white text-indigo-700 font-bold px-4 py-2 rounded-xl shadow-lg border border-indigo-100 hover:scale-105 transition-transform">
-                 Open Map
-               </button>
-            </div>
-            {/* Fake Map */}
-            <div className="h-48 rounded-2xl bg-slate-200 overflow-hidden relative">
-               <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=800" alt="Map View" className="w-full h-full object-cover opacity-60" />
-               <div className="absolute top-1/3 left-1/4 w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow-lg animate-bounce"></div>
-               <div className="absolute top-1/2 left-2/3 w-4 h-4 bg-amber-500 rounded-full border-2 border-white shadow-lg"></div>
-               <div className="absolute bottom-1/4 right-1/4 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white shadow-lg"></div>
+          <div className="glass-card p-2 rounded-3xl overflow-hidden relative shadow-md">
+            <div className="h-[250px] rounded-2xl overflow-hidden relative z-0">
+               <MapContainer 
+                 center={mapCenter} 
+                 zoom={12} 
+                 scrollWheelZoom={false} 
+                 className="h-full w-full"
+               >
+                  <TileLayer
+                    url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+                    attribution='&copy; <a href="https://carto.com/">Carto</a>'
+                  />
+                  <MapCenterController center={mapCenter} />
+                  {validMapPoints.map(c => (
+                     <Marker 
+                       key={c._id || c.id} 
+                       position={[c.location.latitude, c.location.longitude]}
+                       icon={(c.priority === 'Urgent' || c.priority === 'High') ? urgentIcon : new L.Icon.Default()}
+                     >
+                       <Popup>
+                          <strong>{c.title || 'Issue'}</strong><br/>
+                          <span className="text-xs text-slate-500">{c.category || 'General'}</span><br/>
+                          <Link to={`/complaint/${c._id || c.id}`} className="text-xs text-indigo-600 font-bold mt-1 block">View Event</Link>
+                       </Popup>
+                     </Marker>
+                  ))}
+               </MapContainer>
+               <div className="absolute top-2 right-2 z-[400] bg-white/90 backdrop-blur px-3 py-1.5 rounded-lg shadow-sm border border-slate-100 text-xs font-bold text-slate-600 flex items-center">
+                 <MapIcon className="w-3.5 h-3.5 mr-1 text-indigo-500" /> Live Heatmap
+               </div>
             </div>
           </div>
         </div>

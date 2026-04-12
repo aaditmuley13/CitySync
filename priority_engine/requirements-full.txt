@@ -1,0 +1,6 @@
+# Full stack including Hugging Face classifier (needs several GB disk for torch).
+# Free disk space first, then: pip install -r requirements-full.txt
+-r requirements-minimal.txt
+transformers>=4.40.0
+torch
+sentencepiece

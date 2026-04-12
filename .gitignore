@@ -1,0 +1,20 @@
+# Large Model Files
+indicbert-citysync.zip
+indicbert-citysync/
+*.safetensors
+*.bin
+*.pt
+checkpoint-*/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+dist/
+.env

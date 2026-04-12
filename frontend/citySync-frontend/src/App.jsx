@@ -8,6 +8,7 @@ import MapPage from './pages/MapPage';
 import ComplaintDetail from './pages/ComplaintDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import AdminDashboard from './pages/AdminDashboard';
 
 const ProtectedRoute = ({ children }) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
@@ -39,6 +40,7 @@ function App() {
           <Route path="track" element={<TrackComplaints />} />
           <Route path="map" element={<MapPage />} />
           <Route path="complaint/:id" element={<ComplaintDetail />} />
+          <Route path="admin" element={<AdminDashboard />} />
         </Route>
       </Routes>
     </>

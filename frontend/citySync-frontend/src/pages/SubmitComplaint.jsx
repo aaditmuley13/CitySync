@@ -1,53 +1,81 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { MapPin, Navigation, ListOrdered, FileText } from 'lucide-react';
+import { MapPin, FileText, Hash } from 'lucide-react';
 import FileUpload from '../components/FileUpload';
 import MapPicker from '../components/MapPicker';
-
-const categories = [
-  "Infrastructure", "Sanitation", "Traffic", "Safety", "Noise", "Utilities", "Other"
-];
 
 const SubmitComplaint = () => {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
-    category: '',
     description: '',
     address: '',
     city: '',
     state: '',
+    pincode: '',
     latitude: null,
     longitude: null
   });
   const [exifLocation, setExifLocation] = useState(null);
   const [isGeocoding, setIsGeocoding] = useState(false);
 
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(() => {
+      if (formData.address && formData.city && formData.state && formData.pincode) {
+        handleGeocodeAddress();
+      }
+    }, 1500);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [formData.address, formData.city, formData.state, formData.pincode]);
+
   const handleGeocodeAddress = async () => {
-    if (!formData.address && !formData.city) return;
+    if (!formData.address && !formData.city && !formData.state && !formData.pincode) return;
     setIsGeocoding(true);
 
-    const queryParts = [formData.address, formData.city, formData.state].filter(Boolean);
-    const searchQuery = queryParts.join(', ');
+    const makeQuery = async (queryParts) => {
+      const searchQuery = queryParts.filter(Boolean).join(', ');
+      if (!searchQuery) return null;
+      try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1`);
+        const data = await response.json();
+        if (data && data.length > 0) {
+           return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+        }
+      } catch (err) {
+        console.error(err);
+      }
+      return null;
+    };
 
     try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}`);
-      const data = await response.json();
-      if (data && data.length > 0) {
-        const lat = parseFloat(data[0].lat);
-        const lon = parseFloat(data[0].lon);
-        
-        setExifLocation({ lat, lng: lon });
-        setFormData(prev => ({ ...prev, latitude: lat, longitude: lon }));
-        toast.success('Address found! Map updated.', { icon: '🗺️' });
-      } else {
-        toast.error('Address not found on map. Try being more specific.');
+      // 1. Most specific: Address, City, State, Pincode
+      let result = await makeQuery([formData.address, formData.city, formData.state, formData.pincode]);
+      
+      // 2. Fallback 1: City, State, Pincode
+      if (!result && (formData.city || formData.state || formData.pincode)) {
+        result = await makeQuery([formData.city, formData.state, formData.pincode]);
       }
-    } catch (error) {
-      console.error(error);
-      toast.error('Failed to search address.');
+      
+      // 3. Fallback 2: Pincode only
+      if (!result && formData.pincode) {
+        result = await makeQuery([formData.pincode]);
+      }
+
+      // 4. Fallback 3: Try Address only
+      if (!result && formData.address) {
+        result = await makeQuery([formData.address]);
+      }
+
+      if (result) {
+        setExifLocation({ lat: result.lat, lng: result.lon });
+        setFormData(prev => ({ ...prev, latitude: result.lat, longitude: result.lon }));
+        toast.success('Location mapped!', { icon: '🗺️', id: 'geo-toast' });
+      } else {
+        toast.error('Address not found on map. Try dropping the pin manually.', { id: 'geo-toast-err' });
+      }
     } finally {
       setIsGeocoding(false);
     }
@@ -61,39 +89,99 @@ const SubmitComplaint = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleLocationSelect = (lat, lng) => {
-    setFormData({ ...formData, latitude: lat, longitude: lng });
-    toast.success('Location pinned securely!');
+    setFormData(prev => ({ ...prev, latitude: lat, longitude: lng }));
+    toast.success('Location pinned securely!', { id: 'pin-toast' });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
-    // Simulate API call
-    setTimeout(() => {
+
+    const profileRaw = localStorage.getItem('userProfile');
+    const profile = profileRaw ? JSON.parse(profileRaw) : null;
+    const token = profile?.token;
+
+    if (!token) {
+      toast.error('Please log in to submit a complaint.');
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (formData.latitude == null || formData.longitude == null) {
+      toast.error('Please pin your location on the map or use address search.');
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/complaints', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: formData.title,
+          description: formData.description,
+          address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          pincode: formData.pincode,
+          location: {
+            latitude: formData.latitude,
+            longitude: formData.longitude
+          }
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to submit complaint');
+      }
+
+      const id = result.data?._id || '';
+      const dept = result.data?.department;
+      const priority = result.data?.priority;
+      const ward = result.data?.ward;
+      const conf = result.engine?.classification?.confidence;
+
+      const engineNote = result.engineUnavailable
+        ? 'Priority engine offline — saved with defaults.'
+        : `Routed to ${dept || 'department'} · Priority ${priority}${conf != null ? ` · ${(conf * 100).toFixed(0)}% confidence` : ''}${ward && ward !== 'Unknown' ? ` · ${ward}` : ''}`;
+
       toast.custom((t) => (
         <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} glass-card p-6 rounded-3xl flex flex-col items-center shadow-2xl border-emerald-200/50 min-w-[300px]`}>
           <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-4 shadow-inner">
             <svg className="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
           </div>
           <h3 className="text-xl font-black text-slate-800 mb-1">Submitted!</h3>
-          <p className="text-sm font-medium text-slate-500 mb-4 text-center">Ticket ID: <span className="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">CS-{Math.floor(Math.random() * 9000) + 1000}</span></p>
-          <button 
-             onClick={() => toast.dismiss(t.id)}
-             className="w-full bg-slate-900 text-white font-bold py-2 rounded-xl"
+          <p className="text-sm font-medium text-slate-500 mb-2 text-center">
+            Ticket: <span className="font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{id ? id.slice(-8) : '—'}</span>
+          </p>
+          <p className="text-xs font-medium text-slate-600 text-center mb-4 leading-relaxed px-1">{engineNote}</p>
+          <button
+            type="button"
+            onClick={() => toast.dismiss(t.id)}
+            className="w-full bg-slate-900 text-white font-bold py-2 rounded-xl"
           >
             Got it
           </button>
         </div>
-      ), { duration: 5000 });
-      
-      setIsSubmitting(false);
+      ), { duration: 7000 });
+
       navigate('/track');
-    }, 2000);
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || 'Something went wrong.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -103,7 +191,7 @@ const SubmitComplaint = () => {
           Report an Issue
         </h1>
         <p className="text-slate-500 font-medium text-lg leading-relaxed max-w-2xl mx-auto">
-           Help us improve the city by reporting infrastructure, safety, or environmental issues.
+           Help us improve the city by reporting infrastructure, safety, or environmental issues. Note: Issue category will be automatically determined by AI.
         </p>
       </div>
 
@@ -113,72 +201,71 @@ const SubmitComplaint = () => {
 
         <form onSubmit={handleSubmit} className="space-y-8 relative z-10">
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-2">
-              <label className="flex items-center text-sm font-bold text-slate-700">
-                <FileText className="w-4 h-4 mr-2 text-indigo-500" />
-                Issue Title
-              </label>
-              <input 
-                required
-                name="title"
-                value={formData.title}
-                onChange={handleChange}
-                type="text" 
-                placeholder="e.g. Large pothole on 5th Ave" 
-                className="w-full bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <label className="flex items-center text-sm font-bold text-slate-700">
-                <ListOrdered className="w-4 h-4 mr-2 text-indigo-500" />
-                Category
-              </label>
-              <div className="relative">
-                <select 
-                  required
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="w-full bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium text-slate-700"
-                >
-                  <option value="" disabled>Select a category</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-              </div>
-            </div>
+          <div className="space-y-2">
+            <label className="flex items-center text-sm font-bold text-slate-700">
+              <FileText className="w-4 h-4 mr-2 text-indigo-500" />
+              Issue Title
+            </label>
+            <input 
+              required
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+              type="text" 
+              placeholder="e.g. Large pothole on 5th Ave" 
+              className="w-full bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium"
+            />
           </div>
 
           <div className="space-y-6">
             <div className="space-y-2">
               <label className="flex items-center text-sm font-bold text-slate-700 mb-2">
                 <MapPin className="w-4 h-4 mr-2 text-indigo-500" />
-                Location Details (Address, City, State)
+                Location where the issue is present (Address, City, State, Pincode)
               </label>
               
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <input 
-                  name="state"
-                  value={formData.state || ''}
-                  onChange={handleChange}
-                  type="text" 
-                  placeholder="State (e.g. CA, TX)" 
-                  className="w-full bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium"
-                />
-                <input 
-                  name="city"
-                  value={formData.city || ''}
-                  onChange={handleChange}
-                  type="text" 
-                  placeholder="City" 
-                  className="w-full bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div className="relative">
+                  <div className="flex items-center bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition-all">
+                    <MapPin className="w-4 h-4 text-slate-400 mr-2" />
+                    <input 
+                      name="state"
+                      value={formData.state}
+                      onChange={handleChange}
+                      type="text" 
+                      placeholder="State (e.g. Maharashtra)" 
+                      className="w-full bg-transparent focus:outline-none font-medium placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <div className="flex items-center bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition-all">
+                    <MapPin className="w-4 h-4 text-slate-400 mr-2" />
+                    <input 
+                      name="city"
+                      value={formData.city}
+                      onChange={handleChange}
+                      type="text" 
+                      placeholder="City (e.g. Amravati)" 
+                      className="w-full bg-transparent focus:outline-none font-medium placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <div className="flex items-center bg-white/60 border border-slate-200 rounded-2xl px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition-all">
+                    <Hash className="w-4 h-4 text-slate-400 mr-2" />
+                    <input 
+                      name="pincode"
+                      value={formData.pincode}
+                      onChange={handleChange}
+                      type="text" 
+                      placeholder="Pincode / Postal Code" 
+                      className="w-full bg-transparent focus:outline-none font-medium placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="relative flex items-center">
@@ -193,7 +280,7 @@ const SubmitComplaint = () => {
                 <button 
                   type="button"
                   onClick={handleGeocodeAddress}
-                  disabled={isGeocoding || (!formData.address && !formData.city)}
+                  disabled={isGeocoding || (!formData.address && !formData.pincode && !formData.state && !formData.city)}
                   className="absolute right-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold px-4 py-1.5 rounded-xl text-sm transition-colors disabled:opacity-50"
                 >
                   {isGeocoding ? 'Searching...' : 'Find on Map'}
