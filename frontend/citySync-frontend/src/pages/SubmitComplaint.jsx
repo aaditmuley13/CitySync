@@ -81,7 +81,10 @@ const SubmitComplaint = () => {
     }
   };
 
-  const handleFileSelect = (file, gps) => {
+  const [file, setFile] = useState(null);
+
+  const handleFileSelect = (selectedFile, gps) => {
+     setFile(selectedFile);
      if (gps) {
          setExifLocation(gps);
          setFormData(prev => ({ ...prev, latitude: gps.lat, longitude: gps.lng }));
@@ -119,24 +122,28 @@ const SubmitComplaint = () => {
     }
 
     try {
+      // Create FormData to send actual file + text fields
+      const data = new FormData();
+      data.append('title', formData.title);
+      data.append('description', formData.description);
+      data.append('address', formData.address);
+      data.append('city', formData.city);
+      data.append('state', formData.state);
+      data.append('pincode', formData.pincode);
+      data.append('latitude', formData.latitude);
+      data.append('longitude', formData.longitude);
+      
+      if (file) {
+        data.append('image', file);
+      }
+
       const response = await fetch('/api/complaints', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
+          // Note: Browser automatically sets 'Content-Type': 'multipart/form-data' for FormData
         },
-        body: JSON.stringify({
-          title: formData.title,
-          description: formData.description,
-          address: formData.address,
-          city: formData.city,
-          state: formData.state,
-          pincode: formData.pincode,
-          location: {
-            latitude: formData.latitude,
-            longitude: formData.longitude
-          }
-        })
+        body: data
       });
 
       const result = await response.json();

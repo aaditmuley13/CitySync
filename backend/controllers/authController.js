@@ -1,30 +1,59 @@
 import User from '../models/User.js';
-import bcrypt from 'bcryptjs';
+import OtpToken from '../models/OtpToken.js';
+import { sendOtpEmail } from '../utils/emailService.js';
+import otpGenerator from 'otp-generator';
 import jwt from 'jsonwebtoken';
 
 const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET || 'supersecret_fallback', { expiresIn: '30d' });
 };
 
-export const signup = async (req, res) => {
+// ─── LOGIN: Send OTP ───────────────────────────────────────────
+export const sendLoginOtp = async (req, res) => {
     try {
-        const { name, email, phone, password } = req.body;
-        
-        if (!name || !email || !password) {
-             return res.status(400).json({ success: false, message: 'Please provide all required fields' });
-        }
-        
-        const userExists = await User.findOne({ $or: [{ email }, { phone: phone || '' }] });
-        if (userExists) {
-            return res.status(400).json({ success: false, message: 'User with this email or phone already exists.' });
+        const { identifier } = req.body;
+        const user = await User.findOne({ 
+            $or: [{ email: identifier }, { phone: identifier }] 
+        });
+
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found. Please sign up.' });
         }
 
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        const otpCode = otpGenerator.generate(6, { digits: true, lowerCaseAlphabets: false, upperCaseAlphabets: false, specialChars: false });
+        await OtpToken.deleteMany({ email: user.email });
+        await OtpToken.create({ email: user.email, otpCode });
+        
+        await sendOtpEmail(user.email, otpCode);
+        res.status(200).json({ success: true, message: 'OTP sent to your registered email', email: user.email });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
 
-        const user = await User.create({ name, email, phone, password: hashedPassword });
+// ─── LOGIN: Verify OTP ─────────────────────────────────────────
+export const verifyLoginOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+        
+        // Find user by email or phone (the 'email' field here is the identifier from step 1)
+        const user = await User.findOne({ 
+            $or: [{ email: email }, { phone: email }] 
+        });
 
-        res.status(201).json({
+        if (!user) {
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+        }
+
+        const validOtp = await OtpToken.findOne({ email: user.email, otpCode: otp.trim() });
+        
+        if (!validOtp) {
+            return res.status(401).json({ success: false, message: 'Invalid or expired OTP' });
+        }
+
+        await OtpToken.deleteMany({ email: user.email });
+
+        res.status(200).json({
             success: true,
             data: { _id: user._id, name: user.name, email: user.email, token: generateToken(user._id) }
         });
@@ -33,28 +62,42 @@ export const signup = async (req, res) => {
     }
 };
 
-export const login = async (req, res) => {
+// ─── SIGNUP: Send OTP ───────────────────────────────────────────
+export const sendSignupOtp = async (req, res) => {
     try {
-        const { identifier, password } = req.body; 
+        const { email, phone } = req.body;
         
-        if (!identifier || !password) {
-            return res.status(400).json({ success: false, message: 'Please provide identifier and password' });
+        const userExists = await User.findOne({ $or: [{ email }, { phone: phone || '' }] });
+        if (userExists) {
+            return res.status(400).json({ success: false, message: 'User with this email or phone already exists. Please log in.' });
         }
+
+        const otpCode = otpGenerator.generate(6, { digits: true, lowerCaseAlphabets: false, upperCaseAlphabets: false, specialChars: false });
+        await OtpToken.deleteMany({ email });
+        await OtpToken.create({ email, otpCode });
         
-        const user = await User.findOne({ 
-            $or: [{ email: identifier }, { phone: identifier }] 
-        });
+        await sendOtpEmail(email, otpCode);
+        res.status(200).json({ success: true, message: 'OTP successfully sent to your email.' });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
 
-        if (!user) {
-            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+// ─── SIGNUP: Verify OTP ─────────────────────────────────────────
+export const verifySignupOtp = async (req, res) => {
+    try {
+        const { name, email, phone, otp } = req.body;
+
+        const validOtp = await OtpToken.findOne({ email, otpCode: otp.trim() });
+        
+        if (!validOtp) {
+            return res.status(401).json({ success: false, message: 'Invalid or expired OTP' });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(401).json({ success: false, message: 'Invalid credentials' });
-        }
+        const user = await User.create({ name, email, phone });
+        await OtpToken.deleteMany({ email });
 
-        res.status(200).json({
+        res.status(201).json({
             success: true,
             data: { _id: user._id, name: user.name, email: user.email, token: generateToken(user._id) }
         });

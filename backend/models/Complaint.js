@@ -5,8 +5,13 @@ const complaintSchema = new mongoose.Schema({
     description: { type: String, required: true },
     category: { type: String, required: true },
     priority: { type: String, default: 'Medium', enum: ['Low', 'Medium', 'High', 'Urgent'] },
-    status: { type: String, default: 'Pending', enum: ['Pending', 'In Progress', 'Resolved'] },
+    status: { type: String, default: 'Pending', enum: ['Pending', 'In Progress', 'Resolved', 'Closed'] },
     department: { type: String, required: true },
+    image: { type: String },           // Original proof from user
+    resolutionImage: { type: String }, // Proof of completion from admin
+    userVerified: { type: Boolean, default: false },
+    resolvedAt: { type: Date },        // When admin marked it as Resolved
+    metadata: { type: Object },        // Full EXIF metadata from uploaded image
     address: { type: String, default: '' },
     city: { type: String, default: '' },
     state: { type: String, default: '' },
