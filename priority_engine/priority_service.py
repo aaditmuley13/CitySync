@@ -1,3 +1,15 @@
+import sys
+if hasattr(sys.stdout, 'reconfigure'):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+if hasattr(sys.stderr, 'reconfigure'):
+    try:
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
 from fastapi import FastAPI
 from pydantic import BaseModel
 import pandas as pd
@@ -112,7 +124,7 @@ def analyze_complaint(complaint: ComplaintContext):
     text_combined = clean_text(complaint.title + " " + complaint.description)
     
     # 1. CLASSIFICATION (Department Detection)
-    detected_category = "General"
+    detected_category = "No Department Recognised"
     conf_score = 0.0
     
     if classifier:
@@ -127,13 +139,13 @@ def analyze_complaint(complaint: ComplaintContext):
     if not classifier or conf_score < 0.4:
         # Dictionary of robust municipal keywords
         category_rules = {
-            "Water": ["water", "pipe", "leak", "supply", "pump", "drinking", "flooding", "tap", "pani"],
-            "Sanitation": ["garbage", "trash", "waste", "cleaning", "dump", "dirty", "smell", "drain", "sewage", "kachra"],
-            "Infrastructure": ["road", "pothole", "bridge", "building", "crack", "collapse", "construction", "street"],
-            "Power": ["electricity", "power", "light", "wire", "pole", "outage", "blackout", "shock", "bijli"],
-            "Traffic": ["traffic", "signal", "jam", "parking", "vehicle", "congestion", "roadblock"],
-            "Safety": ["police", "crime", "theft", "harassment", "unsafe", "dark", "robbery", "emergency"],
-            "Pollution": ["air", "smoke", "noise", "dust", "pollution", "chemical"]
+            "Water": ["water", "pipe", "leak", "pipeline", "leakage", "supply", "pump", "drinking", "flooding", "tap", "drainage", "gutter", "nal", "pani", "motor", "borewell"],
+            "Sanitation": ["garbage", "trash", "waste", "cleaning", "dump", "dumper", "dirty", "smell", "stinking", "odor", "litter", "bin", "dustbin", "drain", "sewage", "kachra", "safai"],
+            "Infrastructure": ["road", "pothole", "potholes", "bridge", "flyover", "building", "crack", "collapse", "construction", "street", "footpath", "pavement", "asphalt", "manhole", "tar", "rasta", "khadde"],
+            "Power": ["electricity", "power", "light", "lights", "streetlight", "streetlights", "wire", "wires", "cable", "pole", "outage", "blackout", "shock", "bijli", "transformer", "current"],
+            "Traffic": ["traffic", "signal", "signals", "jam", "jams", "parking", "vehicle", "vehicles", "congestion", "roadblock", "speedbreaker", "divider"],
+            "Safety": ["police", "crime", "theft", "harassment", "unsafe", "dark", "robbery", "emergency", "violence", "fight", "cctv", "security"],
+            "Pollution": ["air", "smoke", "noise", "loud", "loudspeaker", "dust", "pollution", "chemical", "smog", "burning"]
         }
         
         scores = {cat: 0 for cat in category_rules.keys()}
@@ -146,7 +158,10 @@ def analyze_complaint(complaint: ComplaintContext):
         best_cat = max(scores, key=scores.get)
         if scores[best_cat] > 0:
             detected_category = best_cat
-            conf_score = 0.85 # Rule-based heuristic confidence
+            conf_score = min(0.96, 0.75 + (scores[best_cat] * 0.05))
+        else:
+            detected_category = "No Department Recognised"
+            conf_score = 0.0
             
     
     # 2. PRIORITY PREDICTION

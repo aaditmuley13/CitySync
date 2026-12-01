@@ -1,12 +1,13 @@
 import nodemailer from 'nodemailer';
 
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
-});
+const getTransporter = () => {
+    const user = process.env.EMAIL_USER ? process.env.EMAIL_USER.trim() : '';
+    const pass = process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '') : '';
+    return nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user, pass }
+    });
+};
 
 export const sendOtpEmail = async (email, otpCode) => {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
@@ -16,8 +17,9 @@ export const sendOtpEmail = async (email, otpCode) => {
     }
 
     try {
+        const transporter = getTransporter();
         const mailOptions = {
-            from: process.env.EMAIL_USER,
+            from: process.env.EMAIL_USER.trim(),
             to: email,
             subject: 'CitySync Security Verification Code',
             html: `<div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">

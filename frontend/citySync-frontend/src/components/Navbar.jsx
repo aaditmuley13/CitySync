@@ -30,6 +30,8 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('userProfile');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     toast.success('Logged out successfully');
     navigate('/login');
   };

@@ -46,7 +46,7 @@ const LocationSelector = ({ position, setPosition, onLocationSelect }) => {
 
 const MapPicker = ({ onLocationSelect, externalPosition }) => {
   // Default center: India (20.5937, 78.9629)
-  const defaultPosition = [20.5937, 78.9629];
+  const defaultPosition = [21.1458, 79.0882];
   const [position, setPosition] = useState(null);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -131,7 +131,7 @@ const MapPicker = ({ onLocationSelect, externalPosition }) => {
       <div className="rounded-[1.5rem] overflow-hidden border border-slate-200">
         <MapContainer 
           center={defaultPosition} 
-          zoom={4} 
+          zoom={12} 
           style={{ height: "350px", width: "100%", zIndex: 1 }}
         >
           <TileLayer

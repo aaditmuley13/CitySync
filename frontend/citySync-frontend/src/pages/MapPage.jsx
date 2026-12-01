@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Navigation, ListFilter, MapPin } from 'lucide-react';
+import { Navigation, MapPin, Flame } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '../components/Badges';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, useMap, GeoJSON } from 'react-leaflet';
 import { Link } from 'react-router-dom';
+import HeatmapLayer from '../components/HeatmapLayer';
+import { getLatLng, toHeatPoints } from '../utils/complaintLocation';
+import { complaints as dummyComplaints } from '../utils/dummyData';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -48,29 +51,42 @@ const MapPage = () => {
   const [activePin, setActivePin] = useState(null);
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [mapCenter, setMapCenter] = useState([28.6139, 77.2090]); // Default to New Delhi
+  const [showHeatmap, setShowHeatmap] = useState(true);
+  const [showZones, setShowZones] = useState(true);
+  const [zonesGeoJson, setZonesGeoJson] = useState(null);
+  const [mapCenter, setMapCenter] = useState([21.1458, 79.0882]); // Default to New Delhi
 
   useEffect(() => {
     const fetchComplaints = async () => {
       try {
         const response = await fetch('/api/complaints');
         const result = await response.json();
-        if (result.success && result.data) {
-          const validComplaints = result.data.filter(c => c.location && c.location.latitude && c.location.longitude);
-          setComplaints(validComplaints);
-          
-          if (validComplaints.length > 0) {
-            setMapCenter([validComplaints[0].location.latitude, validComplaints[0].location.longitude]);
-          }
+        const live = (result.success && result.data) ? result.data.filter((c) => getLatLng(c)) : [];
+        const validComplaints = live.length > 0 ? live : dummyComplaints.filter((c) => getLatLng(c));
+        setComplaints(validComplaints);
+
+        if (validComplaints.length > 0) {
+          setMapCenter(getLatLng(validComplaints[0]));
         }
       } catch (err) {
         console.error('Failed to fetch complaints for Map:', err);
+        const fallback = dummyComplaints.filter((c) => getLatLng(c));
+        setComplaints(fallback);
+        if (fallback.length > 0) setMapCenter(getLatLng(fallback[0]));
       } finally {
         setLoading(false);
       }
     };
     fetchComplaints();
+    fetch('/api/complaints/zones')
+      .then(res => res.json())
+      .then(res => { if (res.success && res.data) setZonesGeoJson(res.data); })
+      .catch(e => console.warn('Could not load NMC zones GeoJSON', e));
+    const poll = setInterval(fetchComplaints, 15000);
+    return () => clearInterval(poll);
   }, []);
+
+  const heatPoints = toHeatPoints(complaints);
 
   const getMarkerIcon = (priority) => {
     if (priority === 'Urgent') return urgentIcon;
@@ -86,9 +102,16 @@ const MapPage = () => {
            <h1 className="text-3xl font-black text-slate-800 tracking-tight">Live Issue Map</h1>
            <p className="text-slate-500 font-medium">Explore all reported issues geographically.</p>
         </div>
-        <button className="flex items-center gap-2 bg-white/80 backdrop-blur border border-slate-200 px-4 py-2 rounded-xl shadow-sm text-sm font-bold text-slate-700 hover:bg-white hover:text-indigo-600 transition-colors">
-          <ListFilter className="w-4 h-4" />
-          Filters
+        <button
+          onClick={() => setShowHeatmap((v) => !v)}
+          className={`flex items-center gap-2 backdrop-blur border px-4 py-2 rounded-xl shadow-sm text-sm font-bold transition-colors ${
+            showHeatmap
+              ? 'bg-indigo-600 text-white border-indigo-500 hover:bg-indigo-700'
+              : 'bg-white/80 border-slate-200 text-slate-700 hover:bg-white hover:text-indigo-600'
+          }`}
+        >
+          <Flame className="w-4 h-4" />
+          {showHeatmap ? 'Heatmap On' : 'Heatmap Off'}
         </button>
       </div>
 
@@ -110,15 +133,43 @@ const MapPage = () => {
                 attribution='&copy; <a href="https://carto.com/">Carto</a>'
             />
             <MapCenterController center={mapCenter} />
-            
-            {complaints.map(c => (
-              <Marker 
-                key={c._id || c.id} 
-                position={[c.location.latitude, c.location.longitude]}
-                icon={getMarkerIcon(c.priority)}
-                eventHandlers={{ click: () => setActivePin(c) }}
+                        {showZones && zonesGeoJson && (
+              <GeoJSON
+                key={JSON.stringify(zonesGeoJson)}
+                data={zonesGeoJson}
+                style={(feature) => ({
+                  color: '#4f46e5',
+                  weight: 1.5,
+                  fillColor: '#818cf8',
+                  fillOpacity: 0.12,
+                  dashArray: '4'
+                })}
+                onEachFeature={(feature, layer) => {
+                  if (feature.properties) {
+                    const zName = feature.properties.zone_name || 'Nagpur Zone';
+                    const zNo = feature.properties.zone_no ? `Zone ${feature.properties.zone_no}: ` : '';
+                    layer.bindTooltip(`<strong>${zNo}${zName}</strong>`, {
+                      sticky: true,
+                      className: 'backdrop-blur bg-white/90 font-bold px-2 py-1 rounded shadow text-xs border border-slate-200'
+                    });
+                  }
+                }}
               />
-            ))}
+            )}
+            {showHeatmap && <HeatmapLayer points={heatPoints} />}
+
+            {complaints.map((c) => {
+              const position = getLatLng(c);
+              if (!position) return null;
+              return (
+                <Marker
+                  key={c._id || c.id}
+                  position={position}
+                  icon={getMarkerIcon(c.priority)}
+                  eventHandlers={{ click: () => setActivePin(c) }}
+                />
+              );
+            })}
           </MapContainer>
         )}
 

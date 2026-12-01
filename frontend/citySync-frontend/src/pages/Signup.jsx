@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Phone, User, ShieldCheck } from 'lucide-react';
 import { AuthCard, InputField, Button, FormError } from '../components/AuthComponents';
@@ -16,6 +16,13 @@ const Signup = () => {
     otp: ''
   });
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    const isAuthed = localStorage.getItem('isAuthenticated') === 'true' || Boolean(localStorage.getItem('token'));
+    if (isAuthed) {
+      navigate('/', { replace: true });
+    }
+  }, [navigate]);
 
   const validateStep1 = () => {
     const newErrors = {};
@@ -49,11 +56,16 @@ const Signup = () => {
       
       if (data.success) {
         setStep(2);
-        toast.success('Verification code sent to your email! 📧', { duration: 6000 });
+        if (data.devOtp) {
+          setFormData(prev => ({ ...prev, otp: data.devOtp }));
+          toast.success(`[Dev Mode] OTP auto-filled: ${data.devOtp}`, { duration: 8000 });
+        } else {
+          toast.success('Verification code sent to your email! 📧', { duration: 6000 });
+        }
       } else {
         setGlobalError(data.message || 'Failed to send OTP.');
       }
-    } catch (err) {
+    } catch {
       setGlobalError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
@@ -71,24 +83,21 @@ const Signup = () => {
       const response = await fetch('/api/auth/verify-signup-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          otp: formData.otp
-        })
+        body: JSON.stringify(formData)
       });
       const data = await response.json();
       
       if (data.success) {
         localStorage.setItem('isAuthenticated', 'true');
+        localStorage.setItem('token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data));
         localStorage.setItem('userProfile', JSON.stringify(data.data));
-        toast.success('Account created securely!', { icon: '🎉' });
-        navigate('/');
+        toast.success('Account created successfully! Welcome! 🎉');
+        navigate('/', { replace: true });
       } else {
-        setGlobalError(data.message || 'Failed to create account.');
+        setGlobalError(data.message || 'Verification failed.');
       }
-    } catch (err) {
+    } catch {
       setGlobalError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
@@ -156,7 +165,9 @@ const Signup = () => {
               error={errors.otp}
               maxLength={6}
             />
-            <p className="text-[11px] font-bold text-slate-500 text-center -mt-2 mb-4 bg-indigo-50 py-1.5 rounded-lg">Check your email for the 6-digit verification code.</p>
+            <p className="text-[11px] font-bold text-slate-500 text-center -mt-2 mb-4 bg-indigo-50 py-1.5 rounded-lg">
+              {formData.otp ? `[Dev Mode] Auto-filled OTP: ${formData.otp}` : "Check your email for the 6-digit verification code."}
+            </p>
           </div>
         )}
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Calendar, ArrowRight, Grid, Bookmark } from 'lucide-react';
+import { MapPin, Calendar, ArrowRight, Grid, Bookmark, Building2 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from './Badges';
 
 const ComplaintCard = ({ complaint }) => {
@@ -13,6 +13,8 @@ const ComplaintCard = ({ complaint }) => {
 
   const ward = complaint.ward && complaint.ward !== 'Unknown' ? complaint.ward : 'Unassigned Ward';
   const category = complaint.category || complaint.department || 'General';
+  const department = complaint.department || category;
+  const isNoDept = department === 'No Department Recognised' || category === 'No Department Recognised';
 
   return (
     <div className="glass-card rounded-3xl p-5 hover-lift transition-all duration-300 group relative border border-white/60">
@@ -36,10 +38,21 @@ const ComplaintCard = ({ complaint }) => {
       </p>
       
       <div className="space-y-2 mb-5">
+        {/* Department Banner */}
+        <div className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-xl border ${
+          isNoDept
+            ? 'bg-amber-50 text-amber-800 border-amber-200'
+            : 'bg-indigo-50/80 text-indigo-800 border-indigo-100'
+        }`}>
+          <Building2 className={`w-3.5 h-3.5 shrink-0 ${isNoDept ? 'text-amber-600' : 'text-indigo-600'}`} />
+          <span className="truncate">{department}</span>
+        </div>
+
         <div className="flex items-center text-xs font-medium text-slate-600 bg-slate-50/50 p-2 rounded-xl border border-slate-100">
           <MapPin className="w-4 h-4 mr-2 text-indigo-500 shrink-0" />
           <span className="truncate">{complaint.address || complaint?.location?.address || 'Location Details N/A'}</span>
         </div>
+
         <div className="flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-50/50 p-2 rounded-xl border border-slate-100">
           <div className="flex items-center gap-1.5 w-1/2 truncate border-r border-slate-200 pr-2">
              <div className="w-5 h-5 rounded bg-orange-100 flex items-center justify-center shrink-0">
@@ -52,6 +65,7 @@ const ComplaintCard = ({ complaint }) => {
              <span className="truncate">{category}</span>
           </div>
         </div>
+
         <div className="flex justify-between items-center text-xs font-medium text-slate-500 px-1 pt-1">
           <div className="flex items-center">
             <Calendar className="w-3.5 h-3.5 mr-1.5 opacity-70" />

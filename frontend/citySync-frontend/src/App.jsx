@@ -11,7 +11,10 @@ import Signup from './pages/Signup';
 import AdminDashboard from './pages/AdminDashboard';
 
 const ProtectedRoute = ({ children }) => {
-  const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+  const isAuthenticated = 
+    localStorage.getItem('isAuthenticated') === 'true' || 
+    Boolean(localStorage.getItem('token')) || 
+    Boolean(localStorage.getItem('userProfile'));
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 

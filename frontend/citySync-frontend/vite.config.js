@@ -8,6 +8,9 @@ export default defineConfig({
     tailwindcss(),
     react()
   ],
+  optimizeDeps: {
+    include: ['leaflet', 'leaflet.heat']
+  },
   server: {
     proxy: {
       '/api': {

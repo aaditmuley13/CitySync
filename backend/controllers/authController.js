@@ -25,7 +25,13 @@ export const sendLoginOtp = async (req, res) => {
         await OtpToken.create({ email: user.email, otpCode });
         
         await sendOtpEmail(user.email, otpCode);
-        res.status(200).json({ success: true, message: 'OTP sent to your registered email', email: user.email });
+        const hasEmailCreds = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+        res.status(200).json({ 
+            success: true, 
+            message: hasEmailCreds ? 'OTP sent to your registered email' : `[DEV MODE] OTP: ${otpCode}`,
+            email: user.email,
+            devOtp: hasEmailCreds ? undefined : otpCode
+        });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
@@ -77,7 +83,12 @@ export const sendSignupOtp = async (req, res) => {
         await OtpToken.create({ email, otpCode });
         
         await sendOtpEmail(email, otpCode);
-        res.status(200).json({ success: true, message: 'OTP successfully sent to your email.' });
+        const hasEmailCreds = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+        res.status(200).json({ 
+            success: true, 
+            message: hasEmailCreds ? 'OTP successfully sent to your email.' : `[DEV MODE] OTP: ${otpCode}`,
+            devOtp: hasEmailCreds ? undefined : otpCode
+        });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

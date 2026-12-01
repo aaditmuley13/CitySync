@@ -8,7 +8,7 @@ export const complaints = [
     status: "In Progress",
     department: "Public Works",
     date: "2024-04-10T08:30:00Z",
-    location: { lat: 40.7128, lng: -74.0060, address: "Main St & 4th Ave" },
+    location: { lat: 21.1438, lng: 79.0620, address: "WHC Road, Dharampeth" },
     image: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=600",
     updates: [
       { date: "2024-04-10T09:00:00Z", message: "Complaint received and assigned to Public Works." },
@@ -24,7 +24,7 @@ export const complaints = [
     status: "Pending",
     department: "Sanitation",
     date: "2024-04-11T14:20:00Z",
-    location: { lat: 40.7138, lng: -74.0160, address: "Community Park North Entrance" },
+    location: { lat: 21.1466, lng: 79.0820, address: "Sitabuldi Main Road, Sitabuldi" },
     image: null,
     updates: [
       { date: "2024-04-11T14:25:00Z", message: "Complaint received and logged." }
@@ -39,7 +39,7 @@ export const complaints = [
     status: "Resolved",
     department: "Utility Services",
     date: "2024-04-09T18:45:00Z",
-    location: { lat: 40.7228, lng: -74.0100, address: "Elm Street, Block 400" },
+    location: { lat: 21.1600, lng: 79.0849, address: "Residency Road, Sadar" },
     image: "https://images.unsplash.com/photo-1519086111429-07faeeac0bc8?auto=format&fit=crop&q=80&w=600",
     updates: [
       { date: "2024-04-09T19:00:00Z", message: "Complaint logged." },
@@ -56,7 +56,7 @@ export const complaints = [
     status: "Pending",
     department: "Traffic Control",
     date: "2024-04-11T18:00:00Z",
-    location: { lat: 40.7328, lng: -73.9960, address: "Broadway & 7th Ave" },
+    location: { lat: 21.1275, lng: 79.1245, address: "Great Nag Road, Nandanvan" },
     image: null,
     updates: [
       { date: "2024-04-11T18:05:00Z", message: "Automated alert received from traffic system, cross-referenced with user report." }

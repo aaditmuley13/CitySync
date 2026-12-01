@@ -1,3 +1,14 @@
+export const DEPARTMENT_MAP = {
+    'Water': 'Water Supply & Sewerage Board',
+    'Sanitation': 'Solid Waste Management & Sanitation Department',
+    'Infrastructure': 'Roads & Public Infrastructure Department',
+    'Power': 'Electricity & Street Lighting Department',
+    'Traffic': 'Traffic Management & Urban Mobility Department',
+    'Safety': 'Public Safety & Emergency Services Department',
+    'Pollution': 'Environmental Protection & Pollution Control Board',
+    'General': 'No Department Recognised',
+    'No Department Recognised': 'No Department Recognised'
+};
 import Complaint from '../models/Complaint.js';
 import { resolveWardForLocation } from '../utils/wardResolver.js';
 import {
@@ -75,7 +86,7 @@ export const createComplaint = async (req, res) => {
         }
 
         // ─── WARD RESOLUTION ────────────────────────────────────────
-        const ward = resolveWardForLocation(lat, lng);
+        const ward = resolveWardForLocation(lat, lng, `${address || ''} ${title || ''} ${description || ''}`, city || 'Nagpur');
 
         const openStatuses = ['Pending', 'In Progress'];
         const wardContextCount = await Complaint.countDocuments({
@@ -95,23 +106,30 @@ export const createComplaint = async (req, res) => {
 
         const engineResult = await analyzeComplaint(enginePayload);
 
-        let department = 'Unclassified';
+        let category = 'No Department Recognised';
+        let department = 'No Department Recognised';
         let priority = 'Medium';
-        let aiClassification = {};
+        let aiClassification = { confidence: 0, modelUsed: 'CitySync AI Engine' };
         let aiPriority = {};
 
-        if (engineResult?.classification) {
-            const dept = engineResult.classification.department;
-            if (dept && String(dept).trim()) {
-                department = String(dept).trim();
-            }
+        const rawDept = String(engineResult?.classification?.department || '').trim();
+        const conf = Number(engineResult?.classification?.confidence ?? 0);
+
+        if (rawDept && rawDept !== 'No Department Recognised' && rawDept !== 'General' && rawDept !== 'Unclassified' && conf >= 0.4) {
+            category = rawDept;
+            department = DEPARTMENT_MAP[rawDept] || `${rawDept} Department`;
             aiClassification = {
-                confidence: engineResult.classification.confidence,
-                modelUsed: engineResult.classification.model_used
+                confidence: conf,
+                modelUsed: engineResult?.classification?.model_used || 'CitySync AI Engine'
+            };
+        } else {
+            category = 'No Department Recognised';
+            department = 'No Department Recognised';
+            aiClassification = {
+                confidence: 0,
+                modelUsed: engineResult?.classification?.model_used || 'CitySync AI Engine'
             };
         }
-
-        const category = department;
 
         if (engineResult?.prioritization) {
             const { base_tier, final_tier, escalation_applied, reason } = engineResult.prioritization;
@@ -159,10 +177,19 @@ export const createComplaint = async (req, res) => {
             createdBy: req.user._id
         });
 
+        const successMessage = department === 'No Department Recognised'
+            ? 'No department recognised for this issue. It will be reviewed manually by civic administrators.'
+            : `Your complaint has been successfully reported to the ${department}!`;
+
         res.status(201).json({
             success: true,
-            message: 'Complaint filed successfully',
+            message: successMessage,
             data: complaint,
+            department: department,
+            category: category,
+            priority: priority,
+            aiClassification,
+            aiPriority,
             engine: engineResult
                 ? {
                       classification: engineResult.classification,
@@ -261,5 +288,69 @@ export const deleteComplaint = async (req, res) => {
         res.status(200).json({ success: true, message: 'Complaint deleted', data: {} });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message, data: null });
+    }
+};
+
+// ─── AI REAL-TIME PREVIEW ───────────────────────────────────────
+export const previewAiAnalysis = async (req, res) => {
+    try {
+        const { title = '', description = '', ward = 'Unknown' } = req.body;
+        const openStatuses = ['Pending', 'In Progress'];
+        const wardContextCount = (ward && ward !== 'Unknown') ? await Complaint.countDocuments({
+            ward,
+            status: { $in: openStatuses }
+        }) : 0;
+
+        const enginePayload = {
+            title: title || '',
+            description: description || '',
+            status: 'Open',
+            comment_count: 0,
+            language: 'en',
+            ward_context_count: wardContextCount
+        };
+
+        const engineResult = await analyzeComplaint(enginePayload);
+
+        const rawCat = String(engineResult?.classification?.department || '').trim();
+        const conf = Number(engineResult?.classification?.confidence ?? 0);
+        let department = 'No Department Recognised';
+        let category = 'No Department Recognised';
+        let priority = 'Low';
+        let finalConfidence = 0;
+
+        if (rawCat && rawCat !== 'No Department Recognised' && rawCat !== 'General' && rawCat !== 'Unclassified' && conf >= 0.4) {
+            category = rawCat;
+            department = DEPARTMENT_MAP[rawCat] || `${rawCat} Department`;
+            finalConfidence = conf;
+        }
+
+        if (engineResult?.prioritization?.final_tier) {
+            priority = mapEngineTierToPriority(engineResult.prioritization.final_tier);
+        }
+
+        res.json({
+            success: true,
+            data: {
+                category,
+                department,
+                priority,
+                confidence: finalConfidence,
+                escalationReason: engineResult?.prioritization?.reason || null,
+                modelUsed: engineResult?.classification?.model_used || 'CitySync AI Engine'
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+export const getNagpurZones = async (req, res) => {
+    try {
+        const geojsonPath = path.join(__dirname, '../data/nagpur_zones.geojson');
+        const content = await fs.readFile(geojsonPath, 'utf8');
+        res.json({ success: true, data: JSON.parse(content) });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
     }
 };

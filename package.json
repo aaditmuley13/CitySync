@@ -1,8 +1,14 @@
 {
   "name": "citysync-root",
   "version": "1.0.0",
-  "description": "Root package.json to run both frontend and backend",
+  "description": "Root package.json to run frontend, backend, and priority engine",
   "scripts": {
-    "dev": "npx concurrently \"npm run dev --prefix frontend/citySync-frontend\" \"npm run dev --prefix backend\""
+    "backend": "npm run dev --prefix backend",
+    "frontend": "npm run dev --prefix frontend/citySync-frontend",
+    "engine": ".\\priority_engine\\.venv\\Scripts\\uvicorn priority_service:app --app-dir priority_engine --host 127.0.0.1 --port 8000",
+    "dev": "npx concurrently -k -n \"BACKEND,FRONTEND,AI-ENGINE\" -c \"blue,cyan,magenta\" \"npm run backend\" \"npm run frontend\" \"npm run engine\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
   }
 }

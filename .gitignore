@@ -9,12 +9,15 @@ checkpoint-*/
 # Python
 __pycache__/
 *.pyc
+.venv/
 
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Dependencies
 node_modules/
 dist/
 .env
+uploads/

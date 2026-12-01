@@ -1,0 +1,589 @@
+{
+  "type": "FeatureCollection",
+  "name": "Nagpur_Municipal_Corporation_Zones",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79,
+              21.133460526315787
+            ],
+            [
+              79.063125250501,
+              21.128476953907814
+            ],
+            [
+              79.08140639269405,
+              21.1052100456621
+            ],
+            [
+              79.08864,
+              21.06
+            ],
+            [
+              79,
+              21.06
+            ],
+            [
+              79,
+              21.133460526315787
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Laxmi Nagar Zone (Zone 1)",
+        "ZONE_NO": 1,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.055,
+          21.11
+        ],
+        "LOCALITIES": [
+          "Laxmi Nagar",
+          "Pratap Nagar",
+          "Trimurti Nagar",
+          "Bajaj Nagar",
+          "Deo Nagar",
+          "Khamla",
+          "Tatya Tope Nagar",
+          "Somalwada",
+          "Jaiprakash Nagar",
+          "Sneha Nagar"
+        ],
+        "HQ": "Laxmi Nagar Ward Office, Water Tank, Laxmi Nagar"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79,
+              21.19176470588237
+            ],
+            [
+              79.08201582867784,
+              21.15799348230912
+            ],
+            [
+              79.063125250501,
+              21.128476953907814
+            ],
+            [
+              79,
+              21.133460526315787
+            ],
+            [
+              79,
+              21.19176470588237
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Dharampeth Zone (Zone 2)",
+        "ZONE_NO": 2,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.058,
+          21.148
+        ],
+        "LOCALITIES": [
+          "Dharampeth",
+          "Ramdaspeth",
+          "Civil Lines",
+          "Shivaji Nagar",
+          "Gokulpeth",
+          "Ambazari",
+          "Ravi Nagar",
+          "Futala",
+          "Seminary Hills",
+          "Hill Top"
+        ],
+        "HQ": "Dharampeth Zone Office, Near Gokulpeth Market"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.08140639269405,
+              21.1052100456621
+            ],
+            [
+              79.09982044198894,
+              21.134146408839776
+            ],
+            [
+              79.11921556886226,
+              21.132269461077843
+            ],
+            [
+              79.13454545454546,
+              21.06
+            ],
+            [
+              79.08864,
+              21.06
+            ],
+            [
+              79.08140639269405,
+              21.1052100456621
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Hanuman Nagar Zone (Zone 3)",
+        "ZONE_NO": 3,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.105,
+          21.118
+        ],
+        "LOCALITIES": [
+          "Hanuman Nagar",
+          "Reshimbagh",
+          "Medical Square",
+          "Sakkardara",
+          "Ayodhya Nagar",
+          "Chandan Nagar",
+          "Sanjay Nagar",
+          "Subhash Nagar",
+          "Omkar Nagar"
+        ],
+        "HQ": "Hanuman Nagar Zone Office, Medical Road, Reshimbagh"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.063125250501,
+              21.128476953907814
+            ],
+            [
+              79.08201582867784,
+              21.15799348230912
+            ],
+            [
+              79.08339770354905,
+              21.15829749478079
+            ],
+            [
+              79.09982044198894,
+              21.134146408839776
+            ],
+            [
+              79.08140639269405,
+              21.1052100456621
+            ],
+            [
+              79.063125250501,
+              21.128476953907814
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Dhantoli Zone (Zone 4)",
+        "ZONE_NO": 4,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.083,
+          21.132
+        ],
+        "LOCALITIES": [
+          "Dhantoli",
+          "Congress Nagar",
+          "Sitabuldi",
+          "Rahate Colony",
+          "Chhatrapati Nagar",
+          "Ujjwal Nagar",
+          "Wardha Road",
+          "Ajni",
+          "Vivekanand Nagar"
+        ],
+        "HQ": "Dhantoli Zone Office, Near Mehadia Square, Dhantoli"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.11921556886226,
+              21.132269461077843
+            ],
+            [
+              79.12910526315788,
+              21.14463157894737
+            ],
+            [
+              79.2,
+              21.120999999999984
+            ],
+            [
+              79.2,
+              21.06
+            ],
+            [
+              79.13454545454546,
+              21.06
+            ],
+            [
+              79.11921556886226,
+              21.132269461077843
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Nehru Nagar Zone (Zone 5)",
+        "ZONE_NO": 5,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.138,
+          21.125
+        ],
+        "LOCALITIES": [
+          "Nehru Nagar",
+          "Nandanvan",
+          "Dighori",
+          "Kharbi",
+          "Hasanbagh",
+          "Tajbagh",
+          "Shrikrishna Nagar",
+          "Bhande Plot",
+          "Wathoda"
+        ],
+        "HQ": "Nehru Nagar Zone Office, Nandanvan Main Road"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.08339770354905,
+              21.15829749478079
+            ],
+            [
+              79.09315680473372,
+              21.168943786982247
+            ],
+            [
+              79.12822714285714,
+              21.150485714285708
+            ],
+            [
+              79.12910526315788,
+              21.14463157894737
+            ],
+            [
+              79.11921556886226,
+              21.132269461077843
+            ],
+            [
+              79.09982044198894,
+              21.134146408839776
+            ],
+            [
+              79.08339770354905,
+              21.15829749478079
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Gandhibagh Zone (Zone 6)",
+        "ZONE_NO": 6,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.108,
+          21.149
+        ],
+        "LOCALITIES": [
+          "Gandhibagh",
+          "Mahal",
+          "Itwari",
+          "Hansapuri",
+          "Badkas Chowk",
+          "Maskasath",
+          "Kalyaneshwar",
+          "Kotwali",
+          "Timki",
+          "Chitar Oli"
+        ],
+        "HQ": "Gandhibagh Zone Office, Near Gandhisagar Lake"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.09315680473372,
+              21.168943786982247
+            ],
+            [
+              79.09573163841807,
+              21.17740395480226
+            ],
+            [
+              79.14242070484582,
+              21.183240088105727
+            ],
+            [
+              79.12822714285714,
+              21.150485714285708
+            ],
+            [
+              79.09315680473372,
+              21.168943786982247
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Satranjipura Zone (Zone 7)",
+        "ZONE_NO": 7,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.118,
+          21.168
+        ],
+        "LOCALITIES": [
+          "Satranjipura",
+          "Shanti Nagar",
+          "Mehdi Bagh",
+          "Itwari Rly Stn",
+          "Nal Saheb Chowk",
+          "Mominpura",
+          "Lalganj",
+          "Bhandewadi"
+        ],
+        "HQ": "Satranjipura Zone Office, Shanti Nagar Road"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.12822714285714,
+              21.150485714285708
+            ],
+            [
+              79.14242070484582,
+              21.183240088105727
+            ],
+            [
+              79.2,
+              21.234594594594604
+            ],
+            [
+              79.2,
+              21.120999999999984
+            ],
+            [
+              79.12910526315788,
+              21.14463157894737
+            ],
+            [
+              79.12822714285714,
+              21.150485714285708
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Lakadganj Zone (Zone 8)",
+        "ZONE_NO": 8,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.148,
+          21.155
+        ],
+        "LOCALITIES": [
+          "Lakadganj",
+          "Wardhaman Nagar",
+          "Kalamna",
+          "Pardi",
+          "Surya Nagar",
+          "Bharatwada",
+          "Ghar Sansar",
+          "Bhavani Nagar"
+        ],
+        "HQ": "Lakadganj Zone Office, Central Avenue Road, Wardhaman Nagar"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.2,
+              21.234594594594604
+            ],
+            [
+              79.14242070484582,
+              21.183240088105727
+            ],
+            [
+              79.09573163841807,
+              21.17740395480226
+            ],
+            [
+              79.08117441860465,
+              21.24
+            ],
+            [
+              79.2,
+              21.24
+            ],
+            [
+              79.2,
+              21.234594594594604
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Ashi Nagar Zone (Zone 9)",
+        "ZONE_NO": 9,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.115,
+          21.192
+        ],
+        "LOCALITIES": [
+          "Ashi Nagar",
+          "Kamal Chowk",
+          "Pachpaoli",
+          "Vaishali Nagar",
+          "Yashodhara Nagar",
+          "Teka",
+          "Indora",
+          "Misal Layout",
+          "Toli",
+          "Kapil Nagar"
+        ],
+        "HQ": "Ashi Nagar Zone Office, Near Kamal Talkies Chowk"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.08117441860465,
+              21.24
+            ],
+            [
+              79.09573163841807,
+              21.17740395480226
+            ],
+            [
+              79.09315680473372,
+              21.168943786982247
+            ],
+            [
+              79.08339770354905,
+              21.15829749478079
+            ],
+            [
+              79.08201582867784,
+              21.15799348230912
+            ],
+            [
+              79,
+              21.19176470588237
+            ],
+            [
+              79,
+              21.24
+            ],
+            [
+              79.08117441860465,
+              21.24
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "NAME": "Mangalwari Zone (Zone 10)",
+        "ZONE_NO": 10,
+        "DISTRICT": "Nagpur",
+        "CITY": "Nagpur",
+        "STATE": "Maharashtra",
+        "CENTER": [
+          79.072,
+          21.182
+        ],
+        "LOCALITIES": [
+          "Mangalwari",
+          "Sadar",
+          "Jaripatka",
+          "Katol Road",
+          "Gittikhadan",
+          "Mankapur",
+          "Friends Colony",
+          "Chaoni",
+          "Borgaon",
+          "Gorewada"
+        ],
+        "HQ": "Mangalwari Zone Office, Near Poonam Chambers, Chhindwara Road"
+      }
+    }
+  ]
+}

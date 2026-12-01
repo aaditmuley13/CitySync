@@ -7,10 +7,15 @@ import {
     getComplaintById, 
     updateComplaintStatus, 
     deleteComplaint,
-    verifyResolution
+    verifyResolution,
+    previewAiAnalysis,
+    getNagpurZones
 } from '../controllers/complaintController.js';
 
 const router = express.Router();
+
+router.post('/preview', previewAiAnalysis);
+router.get('/zones', getNagpurZones);
 
 router.route('/')
     .post(protect, upload.single('image'), createComplaint)

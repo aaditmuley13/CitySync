@@ -28,7 +28,7 @@ const TrackComplaints = () => {
     fetchComplaints();
   }, []);
 
-  const categories = ['All', 'Infrastructure', 'Sanitation', 'Traffic', 'Safety', 'General'];
+  const categories = ['All', 'Infrastructure', 'Water', 'Sanitation', 'Power', 'Traffic', 'Safety', 'No Department Recognised'];
 
   const filteredComplaints = complaints.filter(c => {
     const cid = c._id || c.id || '';

@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { 
     ArrowLeft, Clock, MapPin, Building, Flag, CheckCircle, PackageOpen, 
-    ImageIcon, BrainCircuit, Activity, Upload, ShieldCheck, AlertCircle, Calendar
+    ImageIcon, BrainCircuit, Activity, Upload, ShieldCheck, AlertCircle, Calendar, Sparkles
 } from 'lucide-react';
 import { StatusBadge, PriorityBadge } from '../components/Badges';
 import { toast } from 'react-hot-toast';
@@ -149,6 +149,82 @@ const ComplaintDetail = () => {
                   Ward: {complaint.ward}
                 </div>
               </div>
+
+              {/* AI Department Routing & Diagnostics Panel */}
+              {(() => {
+                const isNoDept = complaint.department === 'No Department Recognised' || complaint.category === 'No Department Recognised';
+                return (
+                  <div className={`border rounded-3xl p-5 shadow-sm ${
+                    isNoDept
+                      ? 'bg-amber-50/90 border-amber-200/90'
+                      : 'bg-gradient-to-r from-indigo-50/90 via-blue-50/70 to-slate-50 border-indigo-200/80'
+                  }`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold shadow-md shrink-0 ${
+                          isNoDept ? 'bg-amber-600 text-white' : 'bg-indigo-600 text-white'
+                        }`}>
+                          {isNoDept ? <AlertCircle className="w-5 h-5" /> : <Building className="w-5 h-5" />}
+                        </div>
+                        <div>
+                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                            isNoDept ? 'text-amber-800 bg-amber-100' : 'text-indigo-600 bg-indigo-100/70'
+                          }`}>
+                            {isNoDept ? 'Triage Status' : 'Reported To Department'}
+                          </span>
+                          <h3 className={`text-lg font-black leading-tight mt-0.5 ${
+                            isNoDept ? 'text-amber-950' : 'text-slate-900'
+                          }`}>
+                            {complaint.department || `${complaint.category || 'Municipal Civic Services'} Department`}
+                          </h3>
+                        </div>
+                      </div>
+                      <div className="sm:text-right">
+                        <span className="text-[10px] font-bold text-slate-400 block uppercase">Category</span>
+                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border inline-block ${
+                          isNoDept ? 'bg-amber-100/60 text-amber-800 border-amber-200' : 'bg-white text-slate-700 border-slate-200'
+                        }`}>
+                          {complaint.category || 'No Department Recognised'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-slate-200/60">
+                      <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100">
+                        <span className="text-[9px] font-bold uppercase text-slate-400 block">AI Priority Tier</span>
+                        <span className="text-xs font-black text-slate-800 flex items-center gap-1 mt-0.5">
+                          {complaint.aiPriority?.baseTier && complaint.aiPriority.baseTier !== complaint.priority
+                            ? `${complaint.aiPriority.baseTier} → `
+                            : ''}
+                          {complaint.priority || 'Medium'}
+                        </span>
+                      </div>
+                      <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100">
+                        <span className="text-[9px] font-bold uppercase text-slate-400 block">AI Confidence</span>
+                        <span className="text-xs font-black text-slate-800 flex items-center gap-1 mt-0.5">
+                          <Sparkles className={`w-3.5 h-3.5 ${isNoDept ? 'text-amber-500' : 'text-indigo-500'}`} />
+                          {isNoDept ? '0%' : `${Math.round((complaint.aiClassification?.confidence || 0.85) * 100)}%`}
+                        </span>
+                      </div>
+                      <div className="bg-white/80 rounded-xl p-2.5 border border-slate-100 col-span-2 sm:col-span-1">
+                        <span className="text-[9px] font-bold uppercase text-slate-400 block">Geo Ward Boundary</span>
+                        <span className="text-xs font-bold text-slate-800 truncate block mt-0.5">
+                          {complaint.ward || 'General Ward'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {complaint.aiPriority?.escalationReason && (
+                      <div className="mt-3 p-2.5 bg-amber-50/90 border border-amber-200/80 rounded-xl flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <p className="text-xs font-bold text-amber-900">
+                          {complaint.aiPriority.escalationReason}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="p-5 bg-slate-50/50 rounded-3xl border border-slate-100 shadow-inner">
                  <h4 className="text-xs font-black text-slate-400 uppercase mb-2">Description</h4>

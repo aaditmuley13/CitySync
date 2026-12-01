@@ -4,6 +4,8 @@ import StatCard from '../components/StatCard';
 import ComplaintCard from '../components/ComplaintCard';
 import { stats as dummyStats, complaints as dummyComplaints } from '../utils/dummyData';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import HeatmapLayer from '../components/HeatmapLayer';
+import { getLatLng, toHeatPoints } from '../utils/complaintLocation';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { Link } from 'react-router-dom';
@@ -44,13 +46,16 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchData();
+    const poll = setInterval(fetchData, 15000);
+    return () => clearInterval(poll);
   }, []);
 
   const fetchData = async () => {
     try {
       const response = await fetch('/api/complaints');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = await response.json();
-      if (result.success && result.data) {
+      if (result.success && Array.isArray(result.data)) {
         setLiveComplaints(result.data);
         
         // Compute live stats
@@ -78,11 +83,11 @@ const Dashboard = () => {
   const recentList = displayList.slice(0, 4);
   const urgentList = displayList.filter(c => c.priority === 'Urgent' || c.priority === 'High').slice(0, 2);
 
-  // Map Center - Find the first complaint with a location, or default to generic center
-  const validMapPoints = displayList.filter(c => c.location && c.location.latitude && c.location.longitude);
-  const mapCenter = validMapPoints.length > 0 
-    ? [validMapPoints[0].location.latitude, validMapPoints[0].location.longitude] 
-    : [28.6139, 77.2090]; // New Delhi fallback
+  const validMapPoints = displayList.filter((c) => getLatLng(c));
+  const heatPoints = toHeatPoints(validMapPoints);
+  const mapCenter = validMapPoints.length > 0
+    ? getLatLng(validMapPoints[0])
+    : [21.1458, 79.0882];
 
   const handleGenerateReport = () => {
     if (liveComplaints.length === 0) return alert('No data to export!');
@@ -223,19 +228,25 @@ const Dashboard = () => {
                     attribution='&copy; <a href="https://carto.com/">Carto</a>'
                   />
                   <MapCenterController center={mapCenter} />
-                  {validMapPoints.map(c => (
-                     <Marker 
-                       key={c._id || c.id} 
-                       position={[c.location.latitude, c.location.longitude]}
-                       icon={(c.priority === 'Urgent' || c.priority === 'High') ? urgentIcon : new L.Icon.Default()}
-                     >
-                       <Popup>
-                          <strong>{c.title || 'Issue'}</strong><br/>
-                          <span className="text-xs text-slate-500">{c.category || 'General'}</span><br/>
-                          <Link to={`/complaint/${c._id || c.id}`} className="text-xs text-indigo-600 font-bold mt-1 block">View Event</Link>
-                       </Popup>
-                     </Marker>
-                  ))}
+                  <HeatmapLayer points={heatPoints} />
+                  {validMapPoints.map(c => {
+                     const position = getLatLng(c);
+                     if (!position) return null;
+                     return (
+                       <Marker
+                         key={c._id || c.id}
+                         position={position}
+                         icon={(c.priority === 'Urgent' || c.priority === 'High') ? urgentIcon : new L.Icon.Default()}
+                         opacity={0.85}
+                       >
+                         <Popup>
+                            <strong>{c.title || 'Issue'}</strong><br/>
+                            <span className="text-xs text-slate-500">{c.category || 'General'}</span><br/>
+                            <Link to={`/complaint/${c._id || c.id}`} className="text-xs text-indigo-600 font-bold mt-1 block">View Event</Link>
+                         </Popup>
+                       </Marker>
+                     );
+                  })}
                </MapContainer>
                <div className="absolute top-2 right-2 z-[400] bg-white/90 backdrop-blur px-3 py-1.5 rounded-lg shadow-sm border border-slate-100 text-xs font-bold text-slate-600 flex items-center">
                  <MapIcon className="w-3.5 h-3.5 mr-1 text-indigo-500" /> Live Heatmap
